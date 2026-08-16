@@ -17,13 +17,10 @@
 ## ADR-002: 首个翻译 Provider 为 Google 翻译
 
 - **日期**：2026-08-16（约）
-- **状态**：Accepted（实现细节 Pending）
+- **状态**：Superseded（由 ADR-011 取代）
 - **决策**：首个具体 `TranslationProvider` 实现为 Google 翻译。
 - **理由**：用户选择。速度与免费额度有优势。
-- **影响**：
-  - 需确认接入方式：官方 Cloud Translation API（需 API Key + 付费账号绑定，免费额度有限）或非官方端点（无需 Key，但稳定性和合规性存疑）。
-  - 架构上保持 `TranslationProvider` 协议抽象，Provider 切换不影响上层（TRANSLATION.md §8）。
-  - **待办**：Xcode 就绪后，与用户确认 Google 接入方式与 API Key 获取。
+- **影响**：接入方式在 ADR-011 中细化；`TranslationProvider` 协议抽象保持不变。
 
 ## ADR-003: 默认翻译方向为 中文 → 英文
 
@@ -91,3 +88,15 @@
 - **决策**：启用 Swift 6 严格并发检查：UI/ViewModel 标注 `@MainActor`，缓存等共享可变状态使用 `actor`，所有网络请求 async/await 且可取消。
 - **理由**：AGENTS.md §5 明确并发要求；编译器保证线程安全，避免手写锁。
 - **影响**：第三方代码或系统 API 若不符合 Sendable 要求，需显式隔离适配。
+
+## ADR-011: 默认翻译实现为 Google 免费端点（无需 API Key）
+
+- **日期**：2026-08-16（约）
+- **状态**：Accepted
+- **决策**：`GoogleTranslateProvider` 默认调用非官方免费端点 `https://translate.googleapis.com/translate_a/single?client=gtx`（GET，参数 `sl/tl/dt=t/q`），**无需 API Key**。取代 ADR-002 中"需 API Key"的预期。
+- **理由**：用户要求"自己联网搜索翻译"（不依赖 API Key）。实测验证（2026-08-16，本机）：双向翻译正确，冷请求约 1.8s（含 TLS 握手），质量满足 TRANSLATION.md 语料要求；开源社区广泛使用（translate-shell 等）。
+- **影响**：
+  - 无需 Keychain 存储 API Key（Phase 7 设置项简化）；隐私上文本仍发送至 Google 服务器，与官方 API 等价，设置页需明示"使用 Google 在线翻译"。
+  - 该端点非官方、未文档化，存在随时变动或合规风险 → 保留 `TranslationProvider` 协议抽象，可无缝切换官方 Cloud Translation API / DeepL；`TODO.md` 记录备选方案。
+  - 备选方案记录：Apple `Translation.framework`（原生、隐私最好，但本机实测语言模型未安装 `Cause.notInstalled`，且 macOS 仅暴露 `installedSource:` 设备端接口，暂不作为默认）。
+- **验证记录**：`curl` 实测 `translate_a/single?client=gtx`；`swift` 脚本实测 `Translation.framework` 返回 `notInstalled`。
