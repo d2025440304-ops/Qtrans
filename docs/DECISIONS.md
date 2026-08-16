@@ -1,0 +1,93 @@
+# QuickTranslate - Architecture Decision Record
+
+本文件记录开发过程中的关键决策。每条记录包含：日期、决策、理由、影响、状态。
+
+状态说明：`Accepted`（已确认执行） / `Pending`（待定） / `Superseded`（已被替代）。
+
+---
+
+## ADR-001: 使用标准 Xcode 工程（.xcodeproj）
+
+- **日期**：2026-08-16（约）
+- **状态**：Accepted
+- **决策**：项目采用标准 Xcode Project（`.xcodeproj`）+ SwiftUI App 生命周期，而非 Swift Package 可执行目标。
+- **理由**：需要 Instruments 性能分析（PERFORMANCE.md §10）、签名与公证（ROADMAP Phase 9）、标准 macOS App 打包流程。
+- **影响**：开发机必须安装完整 Xcode。在 Xcode 安装完成前，Phase 0 的代码编写无法开始；等待期间仅进行不需要 Xcode 的准备工作（git、文档、测试语料）。
+
+## ADR-002: 首个翻译 Provider 为 Google 翻译
+
+- **日期**：2026-08-16（约）
+- **状态**：Accepted（实现细节 Pending）
+- **决策**：首个具体 `TranslationProvider` 实现为 Google 翻译。
+- **理由**：用户选择。速度与免费额度有优势。
+- **影响**：
+  - 需确认接入方式：官方 Cloud Translation API（需 API Key + 付费账号绑定，免费额度有限）或非官方端点（无需 Key，但稳定性和合规性存疑）。
+  - 架构上保持 `TranslationProvider` 协议抽象，Provider 切换不影响上层（TRANSLATION.md §8）。
+  - **待办**：Xcode 就绪后，与用户确认 Google 接入方式与 API Key 获取。
+
+## ADR-003: 默认翻译方向为 中文 → 英文
+
+- **日期**：2026-08-16（约）
+- **状态**：Accepted
+- **决策**：默认目标语言为英文（`targetLanguage = en`），源语言自动检测；设置中可切换方向。
+- **理由**：用户定制要求（文档示例以 en→zh 为主，本项目默认方向按用户偏好为 zh→en）。
+- **影响**：
+  - `LanguageDetector` 仍须自动识别源语言（中/英/其他）。
+  - 设置页提供方向与目标语言配置（ROADMAP Phase 7）。
+  - 翻译质量测试语料须覆盖双向（en→zh 与 zh→en）。
+
+## ADR-004: 默认全局热键为 Cmd+Shift+T
+
+- **日期**：2026-08-16（约）
+- **状态**：Accepted
+- **决策**：`GlobalHotkeyManager` 默认注册 `Cmd+Shift+T`，可在设置中修改。
+- **理由**：用户选择；与常用系统快捷键冲突风险低。
+- **影响**：热键冲突检测（ARCHITECTURE.md §6）需在注册时检查并提示。
+
+## ADR-005: 全局热键使用 Carbon RegisterEventHotKey
+
+- **日期**：2026-08-16（约）
+- **状态**：Accepted
+- **决策**：使用 Carbon `RegisterEventHotKey` 实现全局热键，而非 `NSEvent.addGlobalMonitorForEvents`。
+- **理由**：全局监听器无法在按键被前台应用消费时可靠触发；Carbon 热键是 macOS 全局热键的标准做法，回调延迟最低。
+- **影响**：热键回调在 Carbon 事件线程触发，需切换到主线程展示窗口；回调中不得包含翻译逻辑（ARCHITECTURE.md §6）。
+
+## ADR-006: 翻译窗口为单例复用的 NSPanel
+
+- **日期**：2026-08-16（约）
+- **状态**：Accepted
+- **决策**：`WindowManager` 维护一个可复用的浮动 `NSPanel`，显示/隐藏复用，不重复创建。
+- **理由**：窗口复用是 "Hotkey → Window Visible" 低延迟的关键（PERFORMANCE.md §3）；浮动面板符合 Spotlight/Raycast 风格（PRODUCT.md §7）。
+- **影响**：`WindowManager` 负责创建/复用/定位/聚焦；UI 层不直接管理窗口生命周期。
+
+## ADR-007: 选中文字通过 Accessibility + 剪贴板回退
+
+- **日期**：2026-08-16（约）
+- **状态**：Accepted（Phase 4 实现）
+- **决策**：`AccessibilityManager` 使用 AXUIElement 读取前台应用选中文字；权限缺失或读取失败时回退到剪贴板读取。
+- **理由**：原生方案，用户无需手动复制；文档要求 Accessibility 失败不崩溃（ROADMAP 最终验收）。
+- **影响**：需实现权限申请与状态引导；剪贴板读写视为外部系统，须假设失败并隐藏错误细节。
+
+## ADR-008: 语言检测使用 NLLanguageRecognizer
+
+- **日期**：2026-08-16（约）
+- **状态**：Accepted
+- **决策**：使用系统 `NLLanguageRecognizer`（NaturalLanguage framework）进行源语言检测，辅以启发式分类输入类型（Word/Phrase/Sentence/Paragraph/Code Mixed）。
+- **理由**：本地离线、零网络延迟、系统原生，符合隐私优先（AGENTS.md §8）。
+- **影响**：`TranslationService` 在请求前完成分类与检测，分类结果影响展示模式（词典 vs 句子 vs 技术文本）。
+
+## ADR-009: 缓存使用 NSCache 内存缓存
+
+- **日期**：2026-08-16（约）
+- **状态**：Accepted（Phase 6 实现）
+- **决策**：`CacheManager` 基于 `NSCache`，缓存键为 `sourceText + sourceLanguage + targetLanguage + provider`，支持容量上限与清除。
+- **理由**：简单可靠（ARCHITECTURE.md §9）；第一阶段无持久化缓存需求（非目标：复杂数据库）。
+- **影响**：缓存命中路径须与网络路径完全解耦，便于性能测试。
+
+## ADR-010: Swift 6 严格并发
+
+- **日期**：2026-08-16（约）
+- **状态**：Accepted
+- **决策**：启用 Swift 6 严格并发检查：UI/ViewModel 标注 `@MainActor`，缓存等共享可变状态使用 `actor`，所有网络请求 async/await 且可取消。
+- **理由**：AGENTS.md §5 明确并发要求；编译器保证线程安全，避免手写锁。
+- **影响**：第三方代码或系统 API 若不符合 Sendable 要求，需显式隔离适配。
