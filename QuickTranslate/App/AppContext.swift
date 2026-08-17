@@ -43,4 +43,10 @@ enum AppDefaults {
         static let modifiers: UInt32 = 0x0100 | 0x0200 // cmdKey | shiftKey
         static var description: String { "⌘⇧T" }
     }
+
+    enum TargetLanguage {
+        /// 默认目标语言为英文（ADR-003：中文→英文），ISO 代码。
+        static let code = "en"
+        static var description: String { "中文 → English" }
+    }
 }
