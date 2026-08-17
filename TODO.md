@@ -13,6 +13,9 @@
 - [ ] 注意：非官方端点，随时可能变动 → 协议抽象内隔离解析逻辑，便于切换
 - [ ] 备选方案（记录，不实现）：官方 Cloud Translation API（需 Key+付费）、DeepL、Apple `Translation.framework`（本机实测模型未安装，暂不可用）
 
+### [Phase 3 前] 手动验证
+- [ ] **Phase 1 交互待用户实测**：App 已运行，按 Cmd+Shift+T 应弹出翻译窗口且输入框聚焦；再按一次关闭。命令行模拟按键因无辅助功能权限受限，需人工确认（PRODUCT.md §2「按一下就出来」）
+
 ### [Phase 5 前决策] 词典数据源
 - [ ] Google Translate 不提供结构化词典数据（IPA/词性/释义/例句）。Phase 5 词典模式需要决策：本地词典文件 / 第三方词典 API / AI 生成结构化输出
 
@@ -31,3 +34,5 @@
 
 - 2026-08-16：项目启动。文档基线提交（c2cfa93）。ADR-001~010 记录于 docs/DECISIONS.md。
 - 2026-08-16：Xcode 26.6 安装完成。实测免费 Google 端点（无需 Key）可用；Apple Translation.framework 本机模型未安装。新增 ADR-011，ADR-002 标记 Superseded。
+- 2026-08-17：**Phase 0 完成**（6e7be11）：Xcode 工程骨架、菜单栏应用壳、Logger，构建+测试通过。
+- 2026-08-17：**Phase 1 完成**（5eb0c84）：Carbon 全局热键 Cmd+Shift+T、可复用 NSPanel 即时窗口、输入聚焦、Esc 关闭、热键切换、延迟埋点。构建+测试通过，App 已启动，热键注册成功。
