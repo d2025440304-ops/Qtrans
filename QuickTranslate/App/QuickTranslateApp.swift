@@ -12,6 +12,7 @@ struct QuickTranslateApp: App {
     var body: some Scene {
         MenuBarExtra("QuickTranslate", systemImage: "character.book.closed") {
             MenuBarView()
+                .environmentObject(appDelegate.appContext)
         }
     }
 }

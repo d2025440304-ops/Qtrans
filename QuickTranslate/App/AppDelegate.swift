@@ -1,14 +1,17 @@
 import AppKit
 
-/// 应用代理。
+/// 应用代理：组合根（composition root）。
 ///
-/// Phase 1 起将作为组合根持有 `AppContext`，在
-/// `applicationDidFinishLaunching` 中预初始化热键与窗口
-/// （PERFORMANCE.md §3：禁止在热键触发后才初始化核心组件）。
+/// 持有 `AppContext` 并在 `applicationDidFinishLaunching` 中预初始化
+/// 热键与窗口，保证「App Running -> Services Ready -> Hotkey Ready」
+/// 的常驻架构（PERFORMANCE.md §3：禁止在热键触发后才初始化核心组件）。
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    let appContext = AppContext()
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppLogger.app.info("Application did finish launching")
+        appContext.start()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
