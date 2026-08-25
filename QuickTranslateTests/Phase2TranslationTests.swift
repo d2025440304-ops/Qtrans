@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import QuickTranslate
@@ -35,6 +36,29 @@ struct GoogleTranslateProviderTests {
         let (translated, _) = try GoogleTranslateProvider.parse(data: data)
         #expect(translated.isEmpty)
     }
+
+    @Test("URL 编码：+ 必须被百分号编码（C++ 类文本不丢失）")
+    func plusIsPercentEncoded() throws {
+        let url = try #require(GoogleTranslateProvider.makeURL(
+            text: "What is C++?",
+            sourceLanguage: "en",
+            targetLanguage: "zh-CN"
+        ))
+        let query = try #require(url.query)
+        #expect(query.contains("%2B%2B"))
+        #expect(query.contains("sl=en"))
+        #expect(query.contains("tl=zh-CN"))
+    }
+
+    @Test("URL 编码：源语言缺省时使用 auto")
+    func autoSourceLanguageInURL() throws {
+        let url = try #require(GoogleTranslateProvider.makeURL(
+            text: "hello",
+            sourceLanguage: nil,
+            targetLanguage: "zh-CN"
+        ))
+        #expect(url.query?.contains("sl=auto") == true)
+    }
 }
 
 struct LanguageDetectorTests {
@@ -56,6 +80,30 @@ struct LanguageDetectorTests {
     }
 }
 
+struct SlangExpanderTests {
+    private let expander = SlangExpander()
+
+    @Test("展开 i love u")
+    func expandsLoveU() {
+        #expect(expander.expand("i love u") == "i love you")
+    }
+
+    @Test("大小写不敏感并展开 r")
+    func caseInsensitiveExpansion() {
+        #expect(expander.expand("U r cool") == "you are cool")
+    }
+
+    @Test("词边界不误伤子串")
+    func keepsSubstringUntouched() {
+        #expect(expander.expand("guest loves you") == "guest loves you")
+    }
+
+    @Test("无缩写文本保持不变")
+    func unchangedWithoutSlang() {
+        #expect(expander.expand("hello world") == "hello world")
+    }
+}
+
 struct TranslationServiceTests {
     @Test("服务层返回完整结果")
     func serviceReturnsResult() async throws {
@@ -67,6 +115,57 @@ struct TranslationServiceTests {
         #expect(result.targetLanguage == "en")
         #expect(result.provider == "mock")
         #expect(result.latency >= 0)
+    }
+
+    @Test("英文输入自动选择中文目标")
+    func autoTargetsEnglishToChinese() async throws {
+        let service = TranslationService(provider: MockProvider(result: "你好"))
+        let result = try await service.translate(text: "How does virtual memory work?")
+        #expect(result.sourceLanguage == "en")
+        #expect(result.targetLanguage == "zh-CN")
+    }
+
+    @Test("中文输入自动选择英文目标")
+    func autoTargetsChineseToEnglish() async throws {
+        let service = TranslationService(provider: MockProvider(result: "hello"))
+        let result = try await service.translate(text: "虚拟内存是如何工作的？")
+        #expect(result.sourceLanguage == "zh-CN")
+        #expect(result.targetLanguage == "en")
+    }
+
+    @Test("英文输入先展开口语缩写再调用 provider")
+    func expandsSlangForEnglishInput() async throws {
+        let provider = RecordingProvider(result: "我爱你")
+        let service = TranslationService(provider: provider)
+        let result = try await service.translate(text: "i love u")
+        #expect(provider.receivedText == "i love you")
+        #expect(result.targetLanguage == "zh-CN")
+    }
+
+    @Test("中文输入不做缩写展开")
+    func doesNotExpandChineseInput() async throws {
+        let provider = RecordingProvider(result: "hello")
+        let service = TranslationService(provider: provider)
+        _ = try await service.translate(text: "我爱你")
+        #expect(provider.receivedText == "我爱你")
+    }
+
+    @Test("缓存命中：重复查询不再调用 provider")
+    func cacheHitSkipsProvider() async throws {
+        let provider = RecordingProvider(result: "hello")
+        let service = TranslationService(provider: provider)
+        _ = try await service.translate(text: "你好")
+        _ = try await service.translate(text: "你好")
+        #expect(provider.callCount == 1)
+    }
+
+    @Test("缓存隔离：不同目标语言不共享条目")
+    func cacheIsKeyedByTarget() async throws {
+        let provider = RecordingProvider(result: "x")
+        let service = TranslationService(provider: provider)
+        _ = try await service.translate(text: "hello world", targetLanguage: "zh-CN")
+        _ = try await service.translate(text: "hello world", targetLanguage: "ja")
+        #expect(provider.callCount == 2)
     }
 }
 
@@ -112,6 +211,38 @@ struct TranslationViewModelTests {
         #expect(vm.resultText.isEmpty)
         vm.cancel()
     }
+
+    @Test("debounce 期间的新输入不会被旧任务的取消清掉 loading 状态")
+    func rapidInputDoesNotClearNewLoadingState() async throws {
+        let provider = MockProvider(result: "hello", delay: .milliseconds(300))
+        let service = TranslationService(provider: provider)
+        let vm = TranslationViewModel(service: service, debounce: .milliseconds(120))
+
+        vm.inputText = "你好"
+        try await Task.sleep(for: .milliseconds(30))
+        vm.inputText = "你好世界"
+        try await Task.sleep(for: .milliseconds(50))
+
+        // 旧任务已被取消，新任务仍在 debounce 等待中，loading 不能被旧任务清掉。
+        #expect(vm.isLoading == true)
+
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(vm.resultText == "hello")
+        #expect(vm.isLoading == false)
+        vm.cancel()
+    }
+
+    @Test("copyResult 将译文写入剪贴板")
+    func copyResultWritesPasteboard() async throws {
+        let service = TranslationService(provider: MockProvider(result: "hello"))
+        let vm = TranslationViewModel(service: service, debounce: .milliseconds(10))
+        vm.inputText = "你好"
+        try await Task.sleep(for: .milliseconds(200))
+
+        vm.copyResult()
+        #expect(NSPasteboard.general.string(forType: .string) == "hello")
+        vm.cancel()
+    }
 }
 
 /// 可控的 Mock Provider：可指定结果或错误。
@@ -120,17 +251,54 @@ struct TranslationViewModelTests {
 struct MockProvider: TranslationProvider {
     let result: String
     let error: Error?
+    let delay: Duration?
 
-    init(result: String = "", error: Error? = nil) {
+    init(result: String = "", error: Error? = nil, delay: Duration? = nil) {
         self.result = result
         self.error = error
+        self.delay = delay
     }
 
     var name: String { "mock" }
 
     func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
+        if let delay {
+            try await Task.sleep(for: delay)
+        }
         if let error {
             throw error
+        }
+        return result
+    }
+}
+
+/// 记录 provider 收到的原文与调用次数，用于验证归一化与缓存行为。
+///
+/// 纯引用类型 + NSLock，可安全作为 `TranslationProvider` 实现。
+final class RecordingProvider: TranslationProvider, @unchecked Sendable {
+    let result: String
+    private let lock = NSLock()
+    private var storedText: String?
+    private var storedCallCount = 0
+
+    init(result: String) {
+        self.result = result
+    }
+
+    var name: String { "recording" }
+
+    var receivedText: String? {
+        lock.withLock { storedText }
+    }
+
+    var callCount: Int {
+        lock.withLock { storedCallCount }
+    }
+
+    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
+        lock.withLock {
+            storedText = text
+            storedCallCount += 1
         }
         return result
     }
