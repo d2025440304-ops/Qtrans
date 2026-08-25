@@ -33,12 +33,12 @@
   - 设置页提供方向与目标语言配置（ROADMAP Phase 7）。
   - 翻译质量测试语料须覆盖双向（en→zh 与 zh→en）。
 
-## ADR-004: 默认全局热键为 Cmd+Shift+T
+## ADR-004: 默认全局热键为 ⌃⌘M
 
-- **日期**：2026-08-16（约）
-- **状态**：Accepted
-- **决策**：`GlobalHotkeyManager` 默认注册 `Cmd+Shift+T`，可在设置中修改。
-- **理由**：用户选择；与常用系统快捷键冲突风险低。
+- **日期**：2026-08-16（约）；2026-08 修订为 ⌃⌘M
+- **状态**：Accepted（原决策 Cmd+Shift+T 已修订）
+- **决策**：`GlobalHotkeyManager` 默认注册 `⌃⌘M`（Ctrl+Cmd+M，见 `AppDefaults.Hotkey`），可在设置中修改。
+- **理由**：双修饰键 + 冷门字母，几乎无全局占用，也不干扰其他应用的基础快捷键。
 - **影响**：热键冲突检测（ARCHITECTURE.md §6）需在注册时检查并提示。
 
 ## ADR-005: 全局热键使用 Carbon RegisterEventHotKey

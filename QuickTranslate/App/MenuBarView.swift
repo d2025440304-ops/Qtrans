@@ -5,7 +5,16 @@ struct MenuBarView: View {
     @EnvironmentObject private var appContext: AppContext
 
     var body: some View {
-        Button("翻译窗口  \(AppDefaults.Hotkey.description)") {
+        if let hotkeyError = appContext.hotkeyError {
+            Label {
+                Text(hotkeyError)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+            }
+            .padding(.vertical, 2)
+        }
+
+        Button(appContext.hotkeyError == nil ? "翻译窗口  \(AppDefaults.Hotkey.description)" : "翻译窗口") {
             appContext.windowManager.show()
         }
 
