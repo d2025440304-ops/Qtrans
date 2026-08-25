@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// 翻译视图模型（ARCHITECTURE.md §3）。
@@ -18,9 +19,21 @@ final class TranslationViewModel: ObservableObject {
         didSet { scheduleTranslation() }
     }
 
+    /// 当前翻译方向（如 "中文 -> English"）。
+    @Published private(set) var directionText = "自动检测 · 中英互译"
+
+    /// 手动选择的目标语言；nil = 自动（中文->英文，英文->中文）。
+    /// 手动方向优先于自动检测（Phase 7 设置页的前置能力）。
+    @Published var targetLanguageOverride: String? = nil {
+        didSet { scheduleTranslation() }
+    }
+
     private let service: TranslationService
     private let debounce: Duration
     private var task: Task<Void, Never>?
+    /// 调度代数：每次调度/取消递增。回主线程写状态前校验，
+    /// 保证只有最新任务能更新 UI，避免过期译文覆盖新译文。
+    private var generation = 0
 
     init(service: TranslationService = TranslationService(),
          debounce: Duration = .milliseconds(250)) {
@@ -32,6 +45,7 @@ final class TranslationViewModel: ObservableObject {
     func cancel() {
         task?.cancel()
         task = nil
+        generation += 1
         isLoading = false
     }
 
@@ -40,12 +54,63 @@ final class TranslationViewModel: ObservableObject {
         resultText = ""
         errorMessage = nil
         isLoading = false
+        directionText = "自动检测 · 中英互译"
+    }
+
+    /// 完全重置（面板每次唤起时调用）：取消任务、清空输入与结果。
+    /// 唤起即空白可输入（Spotlight 行为，PRODUCT.md §2）。
+    func reset() {
+        cancel()
+        inputText = ""
+        // didSet 会触发 scheduleTranslation，但空输入路径只做 clearResult。
+        clearResult()
+    }
+
+    /// 填充文本并立即翻译（跳过 debounce）。
+    /// 用于选中文字自动读取与粘贴场景：内容一次性到位，无需等待防抖窗口。
+    func translateImmediately(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        inputText = trimmed
+        // inputText 的 didSet 只调度 debounce 任务；此处立即再调度一次
+        // 无意义（会互相取消）。直接复用 scheduleTranslation 的机制：
+        // 将 debounce 任务替换为零等待任务即可 -> 通过 translateNow 实现。
+        translateNow()
+    }
+
+    /// 立即发起翻译（绕过 debounce），供粘贴/选中填充使用。
+    private func translateNow() {
+        scheduleTranslation(skipDebounce: true)
+    }
+
+    /// 将当前译文写入系统剪贴板。
+    func copyResult() {
+        guard !resultText.isEmpty else { return }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(resultText, forType: .string)
+    }
+
+    /// 生成用户可见的翻译方向文本。
+    static func directionText(source: String, target: String) -> String {
+        "\(languageDisplayName(source)) → \(languageDisplayName(target))"
     }
 
     // MARK: - Private
 
-    private func scheduleTranslation() {
+    private static func languageDisplayName(_ code: String) -> String {
+        switch code {
+        case "en": return "English"
+        case "zh-CN": return "中文"
+        case "zh-TW": return "繁體中文"
+        case "auto": return "自动检测"
+        default: return code
+        }
+    }
+
+    private func scheduleTranslation(skipDebounce: Bool = false) {
         task?.cancel()
+        generation += 1
 
         let text = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
@@ -53,28 +118,51 @@ final class TranslationViewModel: ObservableObject {
             return
         }
 
-        let target = AppDefaults.TargetLanguage.code
+        let service = service
+        let debounce = skipDebounce ? Duration.seconds(0) : debounce
+        let targetOverride = targetLanguageOverride
+        let generation = generation
         isLoading = true
         errorMessage = nil
 
-        task = Task { [weak self] in
+        // 网络请求、语言检测与 JSON 解析在后台执行（AGENTS.md §5）；
+        // UI 状态只回到主线程更新。
+        task = Task.detached {
             do {
-                try await Task.sleep(for: self?.debounce ?? .milliseconds(250))
+                if debounce > .zero {
+                    try await Task.sleep(for: debounce)
+                }
                 try Task.checkCancellation()
 
-                let result = try await self?.service.translate(text: text, targetLanguage: target)
-                guard let result, !Task.isCancelled else { return }
+                let result = try await service.translate(text: text, targetLanguage: targetOverride)
 
-                self?.resultText = result.translatedText
-                self?.isLoading = false
+                await MainActor.run { [weak self] in
+                    // 在主线程校验代数：避免「快照 isCancelled 后又取消」的窗口
+                    // 导致过期结果覆盖新结果。
+                    guard let self, self.generation == generation else { return }
+                    self.resultText = result.translatedText
+                    self.errorMessage = nil
+                    self.directionText = TranslationViewModel.directionText(
+                        source: result.sourceLanguage,
+                        target: result.targetLanguage
+                    )
+                    self.isLoading = false
+                    // 端到端延迟埋点：输入停止 -> 译文上屏。只记录长度与毫秒数，
+                    // 不记录任何用户内容（AGENTS.md §8）。
+                    AppLogger.perf.info(
+                        "Translate latency: \(result.latency * 1000, format: .fixed(precision: 1)) ms, provider=\(result.provider, privacy: .public), chars=\(text.count)"
+                    )
+                }
             } catch is CancellationError {
-                self?.isLoading = false
+                // 被取消的任务不修改状态：新任务（若有）已经接管 isLoading。
             } catch {
-                guard !Task.isCancelled else { return }
-                // 统一用户可理解信息（TRANSLATION.md §12），不泄露原始错误。
-                self?.resultText = ""
-                self?.errorMessage = "翻译失败，请检查网络后重试"
-                self?.isLoading = false
+                await MainActor.run { [weak self] in
+                    guard let self, self.generation == generation else { return }
+                    // 统一用户可理解信息（TRANSLATION.md §12），不泄露原始错误。
+                    self.resultText = ""
+                    self.errorMessage = "翻译失败，请检查网络后重试"
+                    self.isLoading = false
+                }
             }
         }
     }

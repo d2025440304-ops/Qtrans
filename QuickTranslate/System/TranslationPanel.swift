@@ -2,7 +2,8 @@ import AppKit
 
 /// 翻译窗口：可复用的浮动面板（ADR-006）。
 ///
-/// - 无边框、半透明毛玻璃（Spotlight 风格）
+/// - 无边框、透明背景，内容由 SwiftUI Liquid Glass 渲染
+/// - 按住背景拖动移动窗口；四角缩放手柄由内容层提供
 /// - `nonactivatingPanel`：显示时不抢走用户前台应用，但面板自身可成为 key
 ///   （输入框可直接获得焦点）
 /// - Esc 关闭由 `cancelOperation` 处理
@@ -19,7 +20,9 @@ final class TranslationPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
-        isMovableByWindowBackground = true
+        // 不使用 isMovableByWindowBackground（会让所有空白区域都可拖，误触）。
+        // 移动窗口由内容层顶部的 DragBar 接管，调用 NSWindow.performDrag。
+        isMovableByWindowBackground = false
         hidesOnDeactivate = false
         collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         animationBehavior = .utilityWindow
@@ -33,4 +36,20 @@ final class TranslationPanel: NSPanel {
     override func cancelOperation(_ sender: Any?) {
         orderOut(nil)
     }
+
+    /// 面板复用：SwiftUI `onAppear` 只在首次触发，隐藏后再唤起时
+    /// 需要此通知让内容层重新聚焦输入框（PRODUCT.md §2）。
+    override func becomeKey() {
+        super.becomeKey()
+        NotificationCenter.default.post(name: .translationPanelDidBecomeKey, object: nil)
+    }
+}
+
+extension Notification.Name {
+    /// 翻译面板即将显示：内容层应重置输入与结果（每次唤起即空白可输入）。
+    static let translationPanelWillReset = Notification.Name("TranslationPanelWillReset")
+    /// 翻译面板成为 key 窗口时发出（用于重新聚焦输入框）。
+    static let translationPanelDidBecomeKey = Notification.Name("TranslationPanelDidBecomeKey")
+    /// 读取到前台应用选中文字（object 为文本），面板内容层据此自动填充翻译。
+    static let selectionDidRead = Notification.Name("SelectionDidRead")
 }
