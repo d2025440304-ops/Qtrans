@@ -41,6 +41,7 @@ Multi-provider racing (first success wins)
 **Quality**
 - 🧠 **On-device language detection** via `NLLanguageRecognizer`: English in → Chinese out, Chinese in → English out, with a manual direction menu
 - 💬 **Slang expansion**: `u` → `you`, `thx` → `thanks` — text is normalized before translation for noticeably better results on casual input
+- 📖 **Word dictionary card**: for single-word lookups, a card below the translation shows the phonetic (IPA/pinyin), part-of-speech meanings, and pronunciation — progressively enhanced, never delaying the translation
 - 📦 **Translation cache**: repeated lookups never hit the network twice
 
 **Engineering**
@@ -103,7 +104,7 @@ xcodebuild test -scheme QuickTranslate -destination 'platform=macOS,arch=arm64'
 
 ## 🗺 Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md): dictionary mode (IPA / part of speech / examples), settings UI, custom hotkeys, more providers.
+See [docs/ROADMAP.md](docs/ROADMAP.md): word dictionary card shipped (phonetic / part of speech / meanings / pronunciation) — next up: settings UI, custom hotkeys, example sentences, more providers.
 
 Design docs: [Product](docs/PRODUCT.md) · [Architecture](docs/ARCHITECTURE.md) · [Performance](docs/PERFORMANCE.md) · [Translation quality](docs/TRANSLATION.md) · [Decision records](docs/DECISIONS.md)
 

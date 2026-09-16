@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import Foundation
 
 /// 翻译视图模型（ARCHITECTURE.md §3）。
@@ -13,6 +14,9 @@ final class TranslationViewModel: ObservableObject {
     @Published private(set) var isLoading = false
     /// 用户可见的错误信息（不含原始错误码）。
     @Published private(set) var errorMessage: String?
+    /// 单词模式的词典卡片（PRODUCT.md 场景 C）。渐进增强：
+    /// 译文先上屏，词典数据异步补齐；非单词/查询失败保持 nil。
+    @Published private(set) var dictionary: DictionaryEntry?
 
     /// 输入文本。变化时自动调度翻译（带 debounce）。
     @Published var inputText = "" {
@@ -29,15 +33,24 @@ final class TranslationViewModel: ObservableObject {
     }
 
     private let service: TranslationService
+    private let dictionaryService: DictionaryService
     private let debounce: Duration
     private var task: Task<Void, Never>?
+    /// 词典增强任务。独立于主翻译任务：失败/取消不影响译文展示。
+    private var dictionaryTask: Task<Void, Never>?
+    /// 最近一次译文的源语言与目标语言，发音与词典查询使用。
+    private var lastTargetLanguage = "en"
     /// 调度代数：每次调度/取消递增。回主线程写状态前校验，
     /// 保证只有最新任务能更新 UI，避免过期译文覆盖新译文。
     private var generation = 0
+    /// 发音合成器（PRODUCT.md 场景 C）。
+    private let speechSynthesizer = AVSpeechSynthesizer()
 
     init(service: TranslationService = TranslationService(),
+         dictionaryService: DictionaryService = DictionaryService(),
          debounce: Duration = .milliseconds(250)) {
         self.service = service
+        self.dictionaryService = dictionaryService
         self.debounce = debounce
     }
 
@@ -45,6 +58,8 @@ final class TranslationViewModel: ObservableObject {
     func cancel() {
         task?.cancel()
         task = nil
+        dictionaryTask?.cancel()
+        dictionaryTask = nil
         generation += 1
         isLoading = false
     }
@@ -54,6 +69,7 @@ final class TranslationViewModel: ObservableObject {
         resultText = ""
         errorMessage = nil
         isLoading = false
+        dictionary = nil
         directionText = "自动检测 · 中英互译"
     }
 
@@ -91,6 +107,15 @@ final class TranslationViewModel: ObservableObject {
         pasteboard.setString(resultText, forType: .string)
     }
 
+    /// 朗读当前译文（PRODUCT.md 场景 C「发音」）：按目标语言选择系统语音。
+    func speakResult() {
+        guard !resultText.isEmpty else { return }
+        let utterance = AVSpeechUtterance(string: resultText)
+        utterance.voice = AVSpeechSynthesisVoice(language: lastTargetLanguage == "zh-CN" ? "zh-CN" : "en-US")
+        speechSynthesizer.stopSpeaking(at: .immediate)
+        speechSynthesizer.speak(utterance)
+    }
+
     /// 生成用户可见的翻译方向文本。
     static func directionText(source: String, target: String) -> String {
         "\(languageDisplayName(source)) → \(languageDisplayName(target))"
@@ -110,6 +135,8 @@ final class TranslationViewModel: ObservableObject {
 
     private func scheduleTranslation(skipDebounce: Bool = false) {
         task?.cancel()
+        dictionaryTask?.cancel()
+        dictionaryTask = nil
         generation += 1
 
         let text = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -147,6 +174,13 @@ final class TranslationViewModel: ObservableObject {
                         target: result.targetLanguage
                     )
                     self.isLoading = false
+                    self.lastTargetLanguage = result.targetLanguage
+                    self.scheduleEnrichment(
+                        text: text,
+                        source: result.sourceLanguage,
+                        target: result.targetLanguage,
+                        generation: generation
+                    )
                     // 端到端延迟埋点：输入停止 -> 译文上屏。只记录长度与毫秒数，
                     // 不记录任何用户内容（AGENTS.md §8）。
                     AppLogger.perf.info(
@@ -163,6 +197,20 @@ final class TranslationViewModel: ObservableObject {
                     self.errorMessage = "翻译失败，请检查网络后重试"
                     self.isLoading = false
                 }
+            }
+        }
+    }
+
+    /// 单词渐进增强（PRODUCT.md 场景 C）：译文上屏后异步补充词典卡片。
+    /// 仅单词触发；失败静默（增强信息不干扰主流程）；新输入到来即取消。
+    private func scheduleEnrichment(text: String, source: String, target: String, generation: Int) {
+        guard DictionaryService.isWordLike(text) else { return }
+        let service = dictionaryService
+        dictionaryTask = Task.detached { [weak self] in
+            let entry = try? await service.lookup(text, source, target)
+            await MainActor.run { [weak self] in
+                guard let self, self.generation == generation, !Task.isCancelled else { return }
+                self.dictionary = entry
             }
         }
     }

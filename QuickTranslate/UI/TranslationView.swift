@@ -79,6 +79,13 @@ struct TranslationView: View {
             viewModel.copyResult()
             return .handled
         }
+        // Enter / Cmd+Enter 立即出结果（键盘优先，PRODUCT.md §6）：
+        // 跳过 debounce 等待；输入中途按键也能马上拿到当前内容的译文。
+        .onKeyPress(keys: [.return]) { press in
+            guard press.phase == .down else { return .ignored }
+            viewModel.translateImmediately(viewModel.inputText)
+            return .handled
+        }
         .onAppear {
             inputFocused = true
             pasteboardBaseline = NSPasteboard.general.changeCount
@@ -183,8 +190,18 @@ struct TranslationView: View {
                         .foregroundStyle(.tertiary)
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
                 } else {
-                    resultBar
+                    resultSection
                 }
+            }
+        }
+    }
+
+    /// 译文主卡片 + 单词词典卡片（渐进增强，PRODUCT.md 场景 C）。
+    private var resultSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            resultBar
+            if let dictionary = viewModel.dictionary, !dictionary.isEmpty {
+                WordCard(entry: dictionary, onSpeak: { viewModel.speakResult() })
             }
         }
     }
@@ -231,6 +248,57 @@ struct TranslationView: View {
         }
         .buttonStyle(.plain)
         .help("复制译文")
+    }
+}
+
+/// 单词词典卡片（PRODUCT.md 场景 C）：罗马音、按词性分组的释义、朗读。
+/// 视觉与译文主卡片一致（简洁克制，PRODUCT.md §7）。
+private struct WordCard: View {
+    let entry: DictionaryEntry
+    let onSpeak: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let phonetic = entry.phonetic {
+                Text(phonetic)
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(entry.senses.indices, id: \.self) { index in
+                let sense = entry.senses[index]
+                HStack(alignment: .top, spacing: 10) {
+                    Text(sense.partOfSpeech)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(.white.opacity(0.10), in: Capsule())
+                        .fixedSize()
+                    Text(sense.meanings.prefix(4).joined(separator: "；"))
+                        .font(.system(size: 14, weight: .regular))
+                        .foregroundStyle(.primary.opacity(0.9))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            HStack {
+                Spacer()
+                Button(action: onSpeak) {
+                    Image(systemName: "speaker.waveform.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(.white.opacity(0.10), in: Capsule())
+                        .overlay(Capsule().stroke(.white.opacity(0.14), lineWidth: 0.5))
+                }
+                .buttonStyle(.plain)
+                .help("朗读（系统语音）")
+            }
+        }
+        .padding(12)
+        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.10), lineWidth: 0.5))
     }
 }
 

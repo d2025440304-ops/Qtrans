@@ -41,6 +41,7 @@
 **质量**
 - 🧠 **本地语言检测**：基于 `NLLanguageRecognizer`，英文输入自动译为中文，中文输入自动译为英文，也支持手动切换方向
 - 💬 **口语缩写展开**：`u` → `you`、`thx` → `thanks`，先恢复规范拼写再翻译，短句翻译质量明显提升
+- 📖 **单词词典卡片**：查询单个单词时在译文下方展示音标（IPA/拼音）、按词性分组的释义，可朗读；作为渐进增强不拖慢译文上屏
 - 📦 **翻译缓存**：相同内容不重复请求
 
 **工程**
@@ -103,7 +104,7 @@ xcodebuild test -scheme QuickTranslate -destination 'platform=macOS,arch=arm64'
 
 ## 🗺 路线图
 
-详见 [docs/ROADMAP.md](docs/ROADMAP.md)：词典模式（IPA/词性/例句）、设置页、热键自定义、更多 Provider。
+详见 [docs/ROADMAP.md](docs/ROADMAP.md)：单词词典卡片已上线（音标/词性/释义/朗读）、设置页、热键自定义、例句、更多 Provider。
 
 设计与决策文档：[产品规格](docs/PRODUCT.md) · [架构](docs/ARCHITECTURE.md) · [性能要求](docs/PERFORMANCE.md) · [翻译质量](docs/TRANSLATION.md) · [决策记录](docs/DECISIONS.md)
 

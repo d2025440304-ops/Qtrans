@@ -101,3 +101,15 @@
   - 大陆网络下 Google 端点不可达：默认链已并发竞争 gtx / mobile / MyMemory（`RaceProvider`），MyMemory（`api.mymemory.translated.net`，免 key、单次 ≤500 字符）在国内可达，失败不再串行等超时。
   - 备选方案记录：Apple `Translation.framework`（原生、隐私最好，但本机实测语言模型未安装 `Cause.notInstalled`，且 macOS 仅暴露 `installedSource:` 设备端接口，暂不作为默认）。
 - **验证记录**：`curl` 实测 `translate_a/single?client=gtx`；`swift` 脚本实测 `Translation.framework` 返回 `notInstalled`。
+
+## ADR-012: 单词词典（场景 C）数据源复用 gtx 端点 dt=bd/dt=rm
+
+- **日期**：2026-09-16
+- **状态**：Accepted
+- **决策**：单词模式的音标/词性/释义由 `DictionaryService` 查询同一 gtx 端点（追加 `dt=bd` 词典板 + `dt=rm` 罗马音参数）获得，不引入本地词典文件或第三方词典 API。
+- **理由**：零新依赖、零新 Key、与主翻译同一网络路径；实测（2026-09-16）`hello/run/concurrency` 均返回音标（源词 IPA/拼音）与词性分组释义。词典作为**渐进增强**：译文先上屏（速度优先，PRODUCT.md §5），词典卡片异步补齐，失败静默。
+- **影响**：
+  - `DictionaryEntry`（phonetic + senses）新增于 Models；`TranslationViewModel.scheduleEnrichment` 独立任务 + 代数校验，过期结果不上屏。
+  - gtx 不提供例句（场景 C 的"例句"项），后续如需再评估（本地词典 / AI 结构化输出）。
+  - 端点同样非官方，风险与 ADR-011 一致，由竞速链整体兜底。
+- **验证记录**：`curl` 实测三词响应结构；解析 fixture 取自真实响应，82 项测试全过。
