@@ -1,0 +1,1 @@
+# QuickTrans_macOS
