@@ -10,9 +10,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let appContext = AppContext()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        guard !Self.hasRunningInstance else {
-            AppLogger.app.error("Another QuickTranslate instance is running; exiting.")
-            NSApp.terminate(nil)
+        if let existing = Self.runningInstance {
+            // 重新构建后旧实例常处于「正在退出但未被系统回收」状态：
+            // 若此时新实例也退出，会出现两个进程都不持有热键，快捷键失灵。
+            // 改为接管：请旧实例退出、等它释放热键后，再由本实例注册。
+            AppLogger.app.notice("Another instance found (pid \(existing.processIdentifier)); taking over")
+            existing.terminate()
+            Task { @MainActor in
+                await Self.waitForTermination(of: existing, timeout: .seconds(2))
+                appContext.start()
+            }
             return
         }
         AppLogger.app.info("Application did finish launching")
@@ -29,15 +36,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appContext.stop()
     }
 
-    private static var hasRunningInstance: Bool {
-        guard let bundleID = Bundle.main.bundleIdentifier else { return false }
+    /// 同 bundle ID 的其他运行实例。`NSRunningApplication` 列表本身只包含
+    /// 仍在运行的进程，无需再用 `kill(pid, 0)` 探测——该探测对「已退出但
+    /// 未被 launchd 回收」的进程仍返回成功，正是热键被误杀的直接原因。
+    private static var runningInstance: NSRunningApplication? {
+        guard let bundleID = Bundle.main.bundleIdentifier else { return nil }
         return NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
-            .contains { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier && Self.isProcessAlive($0.processIdentifier) }
+            .first { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
     }
 
-    /// `isTerminated` 由 launchd 异步回收，进程刚退出时可能短暂为 false。
-    /// 用 `kill(pid, 0)` 做一次系统级确认。
-    private static func isProcessAlive(_ pid: pid_t) -> Bool {
-        kill(pid, 0) == 0
+    /// 等待旧实例彻底退出，保证其释放全局热键后再注册，避免 hotKeyAlreadyRegistered。
+    /// 超时后直接继续：注册失败时 `AppContext` 已有 5s 重试兜底。
+    private static func waitForTermination(of app: NSRunningApplication, timeout: Duration) async {
+        let deadline = ContinuousClock.now + timeout
+        while !app.isTerminated, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
     }
 }

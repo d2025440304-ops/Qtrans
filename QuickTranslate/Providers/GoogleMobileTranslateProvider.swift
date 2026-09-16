@@ -12,6 +12,7 @@ struct GoogleMobileTranslateProvider: TranslationProvider {
     var name: String { "google-mobile" }
 
     private static let timeout: TimeInterval = 4
+    private static let maxAttempts = 2
 
     func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
         guard let url = Self.makeURL(text: text, sourceLanguage: sourceLanguage, targetLanguage: targetLanguage) else {
@@ -21,6 +22,23 @@ struct GoogleMobileTranslateProvider: TranslationProvider {
         request.timeoutInterval = Self.timeout
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
 
+        var lastError = TranslationError.network
+        for attempt in 0..<Self.maxAttempts {
+            try Task.checkCancellation()
+            if attempt > 0 {
+                try await Task.sleep(nanoseconds: 200_000_000)
+            }
+            do {
+                return try await Self.perform(request: request)
+            } catch let error as TranslationError {
+                guard error == .network else { throw error }
+                lastError = error
+            }
+        }
+        throw lastError
+    }
+
+    private static func perform(request: URLRequest) async throws -> String {
         let (data, response): (Data, URLResponse)
         do {
             (data, response) = try await URLSession.shared.data(for: request)

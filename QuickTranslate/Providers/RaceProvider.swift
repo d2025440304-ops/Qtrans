@@ -1,0 +1,103 @@
+import Foundation
+
+/// 竞速 Provider：并发发起链上 Provider，返回第一个成功结果。
+///
+/// 用于「主端点在某网络区域不可达但客户端无法预知」的场景（如大陆网络屏蔽
+/// Google 端点）：并行竞争、谁先成功用谁，显著降低兜底延迟。
+///
+/// 自适应网络（VPN 开/关均无需重启）：
+/// - 熔断冷却：某 Provider 失败后短暂跳过（默认 60s），避免每次翻译都
+///   陪跑不可达端点，也避免对被限流主机（HTTP 429）持续加压；
+/// - 冷却期满自动重新试探，网络路径恢复后回到最优 Provider；
+/// - 全部处于冷却期时放行全部（重新试探总比直接失败好）。
+struct RaceProvider: TranslationProvider {
+    let providers: [any TranslationProvider]
+
+    /// 熔断状态表。类引用随 struct 拷贝共享；按数组下标记录，
+    /// 避免同名 Provider（如测试 mock）互相干扰。
+    private let health: HealthBoard
+
+    var name: String {
+        providers.map(\.name).joined(separator: "+")
+    }
+
+    init(_ providers: [any TranslationProvider], cooldown: Duration = .seconds(60)) {
+        self.providers = providers
+        self.health = HealthBoard(cooldown: cooldown)
+    }
+
+    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
+        try Task.checkCancellation()
+        let candidates = health.availableIndices(count: providers.count)
+        var firstError: (any Error)?
+
+        return try await withThrowingTaskGroup(of: (Int, Result<String, Error>).self) { group in
+            for index in candidates {
+                let provider = providers[index]
+                group.addTask {
+                    // 子任务不抛出：把结果连同下标带回，便于记录熔断状态。
+                    do {
+                        let value = try await provider.translate(
+                            text: text, sourceLanguage: sourceLanguage, targetLanguage: targetLanguage
+                        )
+                        return (index, .success(value))
+                    } catch {
+                        return (index, .failure(error))
+                    }
+                }
+            }
+
+            while let (index, outcome) = try await group.next() {
+                switch outcome {
+                case .success(let value):
+                    health.recordSuccess(index)
+                    group.cancelAll()
+                    return value
+                case .failure(let error):
+                    // 取消不是 Provider 故障（输入作废/任务被替换），不计入熔断；
+                    // 其余失败记录后，冷却期内跳过该 Provider。
+                    if !(error is CancellationError) {
+                        health.recordFailure(index)
+                    }
+                    if firstError == nil { firstError = error }
+                }
+            }
+            throw (Task.isCancelled ? CancellationError() : (firstError ?? TranslationError.network))
+        }
+    }
+
+    /// Provider 健康状态表：记录每个下标最近一次失败时间，冷却期内跳过。
+    /// 锁保护字典：竞速子任务并发回写（AGENTS.md §5）。
+    private final class HealthBoard: @unchecked Sendable {
+        private let lock = NSLock()
+        private var lastFailure: [Int: ContinuousClock.Instant] = [:]
+        private let cooldown: Duration
+
+        init(cooldown: Duration) {
+            self.cooldown = cooldown
+        }
+
+        /// 可参与竞速的下标：不在冷却期的全部下标；若全部冷却，放行全部。
+        func availableIndices(count: Int) -> [Int] {
+            lock.withLock {
+                let now = ContinuousClock.now
+                var available: [Int] = []
+                for index in 0..<count {
+                    if let failure = lastFailure[index], now < failure.advanced(by: cooldown) {
+                        continue
+                    }
+                    available.append(index)
+                }
+                return available.isEmpty ? Array(0..<count) : available
+            }
+        }
+
+        func recordFailure(_ index: Int) {
+            lock.withLock { lastFailure[index] = ContinuousClock.now }
+        }
+
+        func recordSuccess(_ index: Int) {
+            lock.withLock { lastFailure.removeValue(forKey: index) }
+        }
+    }
+}

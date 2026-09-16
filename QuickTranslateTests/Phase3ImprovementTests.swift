@@ -173,6 +173,130 @@ struct FallbackProviderTests {
     }
 }
 
+struct RaceProviderTests {
+    @Test("并发竞争：返回最先成功的结果")
+    func returnsFastestSuccess() async throws {
+        let fast = MockProvider(result: "fast", delay: .milliseconds(20))
+        let slow = MockProvider(result: "slow", delay: .milliseconds(200))
+        let provider = RaceProvider([slow, fast])
+        let result = try await provider.translate(text: "x", sourceLanguage: nil, targetLanguage: "en")
+        #expect(result == "fast")
+    }
+
+    @Test("部分失败时返回成功结果，不等待全部超时")
+    func ignoresProviderFailures() async throws {
+        let failing = MockProvider(error: TranslationError.network)
+        let ok = MockProvider(result: "ok", delay: .milliseconds(30))
+        let provider = RaceProvider([failing, ok])
+        let result = try await provider.translate(text: "x", sourceLanguage: nil, targetLanguage: "en")
+        #expect(result == "ok")
+    }
+
+    @Test("全部失败时抛错误")
+    func throwsWhenAllFail() async throws {
+        let provider = RaceProvider([
+            MockProvider(error: TranslationError.network),
+            MockProvider(error: TranslationError.invalidResponse),
+        ])
+        await #expect(throws: (any Error).self) {
+            _ = try await provider.translate(text: "x", sourceLanguage: nil, targetLanguage: "en")
+        }
+    }
+
+    @Test("取消信号透传为 CancellationError")
+    func cancellationPropagates() async throws {
+        let provider = RaceProvider([MockProvider(result: "x", delay: .seconds(1))])
+        let task = Task {
+            try await provider.translate(text: "x", sourceLanguage: nil, targetLanguage: "en")
+        }
+        task.cancel()
+        let outcome = await task.result
+        if case .failure(let error) = outcome {
+            #expect(error is CancellationError)
+        } else {
+            Issue.record("Expected cancellation, got \(outcome)")
+        }
+    }
+
+    @Test("失败 Provider 进入冷却期后被跳过，不再陪跑")
+    func failedProviderSkippedDuringCooldown() async throws {
+        let failing = ScriptedProvider(name: "failing", fails: true)
+        let ok = ScriptedProvider(name: "ok")
+        let provider = RaceProvider([failing, ok], cooldown: .seconds(60))
+        _ = try await provider.translate(text: "x", sourceLanguage: nil, targetLanguage: "en")
+        #expect(failing.callCount == 1)
+        _ = try await provider.translate(text: "y", sourceLanguage: nil, targetLanguage: "en")
+        // 冷却期内 failing 不参与竞速；ok 正常被调用。
+        #expect(failing.callCount == 1)
+        #expect(ok.callCount == 2)
+    }
+
+    @Test("冷却期满后重新试探，网络恢复即回到竞速")
+    func providerRetriedAfterCooldownExpires() async throws {
+        let failing = ScriptedProvider(name: "failing", fails: true)
+        let ok = ScriptedProvider(name: "ok")
+        let provider = RaceProvider([failing, ok], cooldown: .milliseconds(50))
+        _ = try await provider.translate(text: "x", sourceLanguage: nil, targetLanguage: "en")
+        #expect(failing.callCount == 1)
+        try await Task.sleep(for: .milliseconds(100))
+        _ = try await provider.translate(text: "y", sourceLanguage: nil, targetLanguage: "en")
+        #expect(failing.callCount == 2)
+    }
+
+    @Test("全部冷却时放行全部 Provider，不直接失败")
+    func allCoolingDownStillAttempts() async throws {
+        let failing = ScriptedProvider(name: "failing", fails: true)
+        let provider = RaceProvider([failing], cooldown: .seconds(60))
+        await #expect(throws: TranslationError.network) {
+            _ = try await provider.translate(text: "x", sourceLanguage: nil, targetLanguage: "en")
+        }
+        // 唯一 Provider 处于冷却期，但全部冷却时仍应试探而非直接抛错。
+        await #expect(throws: TranslationError.network) {
+            _ = try await provider.translate(text: "y", sourceLanguage: nil, targetLanguage: "en")
+        }
+        #expect(failing.callCount == 2)
+    }
+}
+
+struct MyMemoryQuotaWarningTests {
+    @Test("每日配额耗尽警告（HTTP 200）被识别为失败，不当作译文")
+    func quotaWarningRejected() throws {
+        // 实测样本：quotaFinished 为 null、responseStatus 缺失，
+        // 旧逻辑无法识别，会把英文警告文本当译文展示给用户。
+        let json = """
+        {"responseData":{"translatedText":"MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE \
+        TRANSLATIONS FOR TODAY."},"quotaFinished":null,"responseDetails":"MYMEMORY WARNING: \
+        YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY.","responseStatus":200}
+        """
+        #expect(throws: TranslationError.invalidResponse) {
+            _ = try MyMemoryProvider.parse(data: Data(json.utf8))
+        }
+    }
+}
+
+/// 可编程 Provider：记录调用次数，可配置失败；用于验证竞速熔断行为。
+private final class ScriptedProvider: TranslationProvider, @unchecked Sendable {
+    let name: String
+    private let fails: Bool
+    private let result: String
+    private let lock = NSLock()
+    private var count = 0
+
+    init(name: String, fails: Bool = false, result: String = "ok") {
+        self.name = name
+        self.fails = fails
+        self.result = result
+    }
+
+    var callCount: Int { lock.withLock { count } }
+
+    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
+        lock.withLock { count += 1 }
+        if fails { throw TranslationError.network }
+        return result
+    }
+}
+
 @MainActor
 struct TranslationViewModelBehaviorTests {
     @Test("reset 清空输入与结果并取消任务")

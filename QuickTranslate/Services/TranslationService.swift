@@ -11,13 +11,10 @@ struct TranslationService: Sendable {
     /// 内存缓存：重复查询不再走网络（ARCHITECTURE.md §9）。类引用随 struct 拷贝共享。
     private let cache = TranslationCache()
 
-    /// 默认 Provider 链：gtx 主端点 + mobile 端点兜底（ADR-011 风险缓解）。
-    /// 主端点失效（限流/改协议）时自动切换，用户无感。
+    /// 默认 Provider 链：并发竞争 ldfy/gtx/mobile/MyMemory，谁先成功用谁。
+    /// ldfy key 缺失或上游不可用时，其余 Provider 自动接管。
     static func makeDefaultProvider() -> any TranslationProvider {
-        FallbackProvider(
-            primary: GoogleTranslateProvider(),
-            fallbacks: [GoogleMobileTranslateProvider()]
-        )
+        RaceProvider([LdfyTranslateProvider(), GoogleTranslateProvider(), GoogleMobileTranslateProvider(), MyMemoryProvider()])
     }
 
     init(provider: any TranslationProvider = makeDefaultProvider(),

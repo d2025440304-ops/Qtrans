@@ -36,7 +36,7 @@ struct GoogleTranslateProvider: TranslationProvider {
                 guard !Task.isCancelled else { throw CancellationError() }
                 // 指数退避：200ms -> 800ms，降低被限流概率（PERFORMANCE.md §6）。
                 let backoff = UInt64(200_000_000 * pow(4, Double(attempt - 1)))
-                try? await Task.sleep(nanoseconds: backoff)
+                try await Task.sleep(nanoseconds: backoff)
             }
             do {
                 return try await Self.perform(request: request)

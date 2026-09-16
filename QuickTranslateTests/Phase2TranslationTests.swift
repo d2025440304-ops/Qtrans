@@ -104,6 +104,115 @@ struct SlangExpanderTests {
     }
 }
 
+struct MyMemoryProviderTests {
+    @Test("解析 MyMemory 响应返回译文")
+    func parsesResponse() throws {
+        let json = """
+        {"responseData":{"translatedText":"你好世界","match":0.9},"responseStatus":200,"quotaFinished":false}
+        """
+        let data = Data(json.utf8)
+        #expect(try MyMemoryProvider.parse(data: data) == "你好世界")
+    }
+
+    struct LdfyProviderTests {
+        @Test("解析 LDFY 成功响应")
+        func parsesResponse() throws {
+            let json = """
+            {"msg":"Request successful","code":200,"data":{"translatedText":"你好"}}
+            """
+            #expect(try LdfyTranslateProvider.parse(data: Data(json.utf8)) == "你好")
+        }
+
+        @Test("非 200 code 视为失败")
+        func nonSuccessCodeThrows() {
+            let json = """
+            {"msg":"目标语言不能为空","code":500}
+            """
+            #expect(throws: TranslationError.network) {
+                _ = try LdfyTranslateProvider.parse(data: Data(json.utf8))
+            }
+        }
+
+        @Test("字符串 code=200 也可解析")
+        func stringCodeParses() throws {
+            let json = """
+            {"msg":"Request successful","code":"200","data":{"translatedText":"Hello"}}
+            """
+            #expect(try LdfyTranslateProvider.parse(data: Data(json.utf8)) == "Hello")
+        }
+    }
+
+    @Test("配额耗尽抛 invalidResponse，不把错误文案当译文")
+    func quotaExhaustedThrows() {
+        let json = """
+        {"responseData":{"translatedText":"QUERY LENGTH LIMIT EXCEEDED. MAX ALLOWED QUERY : 500 CHARS"},"responseStatus":"403"}
+        """
+        let data = Data(json.utf8)
+        #expect(throws: TranslationError.invalidResponse) {
+            _ = try MyMemoryProvider.parse(data: data)
+        }
+    }
+
+    @Test("损坏响应抛 invalidResponse")
+    func rejectsMalformedResponse() {
+        let data = Data("not json".utf8)
+        #expect(throws: TranslationError.invalidResponse) {
+            _ = try MyMemoryProvider.parse(data: data)
+        }
+    }
+
+    @Test("URL 编码：langpair 竖线编码为 %7C，C++ 的 + 编码为 %2B")
+    func urlEncodesPairAndPlus() throws {
+        let url = try #require(MyMemoryProvider.makeURL(
+            text: "What is C++?",
+            source: "en",
+            targetLanguage: "zh-CN"
+        ))
+        let query = try #require(url.query)
+        #expect(query.contains("langpair=en%7Czh-CN"))
+        #expect(query.contains("q=What%20is%20C%2B%2B%3F"))
+    }
+
+    @Test("超长文本分块，每块不超过上限")
+    func splitsLongText() {
+        let text = String(repeating: "a", count: 1000)
+        let chunks = MyMemoryProvider.chunks(of: text, maxLength: 480)
+        #expect(chunks.count == 3)
+        #expect(chunks.allSatisfy { $0.count <= 480 })
+        #expect(chunks.joined() == text)
+    }
+
+    @Test("分块优先在句末标点断开")
+    func splitsAtSentenceBoundary() {
+        let text = String(repeating: "字", count: 300) + "。第二句内容。第三句内容。" + String(repeating: "余", count: 120)
+        let chunks = MyMemoryProvider.chunks(of: text, maxLength: 400)
+        #expect(chunks.count == 2)
+        #expect(chunks[0].hasSuffix("。"))
+        #expect(chunks.joined() == text)
+    }
+
+    @Test("无标点时按空白断开，无空白则硬切")
+    func splitsAtWhitespaceOrHardCut() {
+        let spaced = String(repeating: "word ", count: 120) // 600 chars, space every 5
+        let spacedChunks = MyMemoryProvider.chunks(of: spaced, maxLength: 480)
+        #expect(spacedChunks.count == 2)
+        #expect(spacedChunks[0].hasSuffix(" "))
+        #expect(spacedChunks.joined() == spaced)
+
+        let dense = String(repeating: "字", count: 700)
+        let denseChunks = MyMemoryProvider.chunks(of: dense, maxLength: 480)
+        #expect(denseChunks.count == 2)
+        #expect(denseChunks.joined() == dense)
+    }
+
+    @Test("源语言缺失时按文本本地兜底检测")
+    func resolvesMissingSource() {
+        #expect(MyMemoryProvider.resolveSource(nil, text: "虚拟内存") == "zh-CN")
+        #expect(MyMemoryProvider.resolveSource(nil, text: "hello world") == "en")
+        #expect(MyMemoryProvider.resolveSource("en", text: "任何文本") == "en")
+    }
+}
+
 struct TranslationServiceTests {
     @Test("服务层返回完整结果")
     func serviceReturnsResult() async throws {
