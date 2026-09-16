@@ -36,12 +36,21 @@ struct RaceProvider: TranslationProvider {
                 let provider = providers[index]
                 group.addTask {
                     // 子任务不抛出：把结果连同下标带回，便于记录熔断状态。
+                    // 健康状态在子任务内回写：胜者提前 return 后，晚到的失败
+                    // 结果不再经过消费循环，若在循环里记录会被静默丢弃，
+                    // 导致熔断时好时坏（竞态）。子任务自身回写则与消费时序无关。
                     do {
                         let value = try await provider.translate(
                             text: text, sourceLanguage: sourceLanguage, targetLanguage: targetLanguage
                         )
+                        health.recordSuccess(index)
                         return (index, .success(value))
                     } catch {
+                        // 取消不是 Provider 故障（输入作废/任务被替换），不计入熔断；
+                        // 其余失败记录后，冷却期内跳过该 Provider。
+                        if !(error is CancellationError) {
+                            health.recordFailure(index)
+                        }
                         return (index, .failure(error))
                     }
                 }
@@ -50,15 +59,8 @@ struct RaceProvider: TranslationProvider {
             while let (index, outcome) = try await group.next() {
                 switch outcome {
                 case .success(let value):
-                    health.recordSuccess(index)
-                    group.cancelAll()
                     return value
                 case .failure(let error):
-                    // 取消不是 Provider 故障（输入作废/任务被替换），不计入熔断；
-                    // 其余失败记录后，冷却期内跳过该 Provider。
-                    if !(error is CancellationError) {
-                        health.recordFailure(index)
-                    }
                     if firstError == nil { firstError = error }
                 }
             }
