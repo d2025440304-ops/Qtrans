@@ -7,10 +7,13 @@ import SwiftUI
 /// 右上角 X 按钮与 Esc 均可关闭窗口（Esc 由面板处理）。
 struct TranslationView: View {
     @StateObject private var viewModel = TranslationViewModel()
-    @FocusState private var inputFocused: Bool
+    @State private var inputFocused = false
     @State private var isCloseHovered = false
     @State private var copied = false
     @State private var copyResetTask: Task<Void, Never>?
+    /// 内容区的分隔条状态，按比例保存，窗口整体缩放后仍保持相近的阅读布局。
+    @State private var sourcePaneFraction: CGFloat = 0.38
+    @State private var translationPaneFraction: CGFloat = 0.34
     /// 粘贴检测：面板显示时记录的剪贴板 changeCount 基线。
     /// 输入文本突变且剪贴板变化 -> 视为粘贴，跳过 debounce 立即翻译。
     @State private var pasteboardBaseline: Int = 0
@@ -32,19 +35,11 @@ struct TranslationView: View {
                 closeButton
             }
 
-            TextField("输入要翻译的文本…", text: $viewModel.inputText)
-                .textFieldStyle(.plain)
-                .font(.system(size: 24, weight: .regular, design: .rounded))
-                .focused($inputFocused)
-
-            Divider()
-                .overlay(.white.opacity(0.12))
-
-            resultArea
+            splitContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .padding(22)
-        .frame(minWidth: 440, minHeight: 240, alignment: .topLeading)
+        .frame(minWidth: 440, minHeight: 360, alignment: .topLeading)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 26))
         .overlay(alignment: .top) {
             DragBar()
@@ -68,7 +63,7 @@ struct TranslationView: View {
                 .frame(width: Self.resizeHandleSize, height: Self.resizeHandleSize)
         }
         // ⌘C 复制译文（键盘优先，PRODUCT.md §6）；剪贴板内容与译文相同
-        // 意味着刚刚复制过（或输入框有选区走系统默认），不劫持 TextField 复制。
+        // 意味着刚刚复制过（或原句输入框有选区走系统默认），不劫持输入框复制。
         .onKeyPress(keys: [.init("c")]) { press in
             guard press.phase == .down,
                   press.modifiers.contains(.command),
@@ -77,13 +72,6 @@ struct TranslationView: View {
                 return .ignored
             }
             viewModel.copyResult()
-            return .handled
-        }
-        // Enter / Cmd+Enter 立即出结果（键盘优先，PRODUCT.md §6）：
-        // 跳过 debounce 等待；输入中途按键也能马上拿到当前内容的译文。
-        .onKeyPress(keys: [.return]) { press in
-            guard press.phase == .down else { return .ignored }
-            viewModel.translateImmediately(viewModel.inputText)
             return .handled
         }
         .onAppear {
@@ -166,6 +154,124 @@ struct TranslationView: View {
         .help("关闭")
     }
 
+    /// 内容区采用类似 VS Code 的纵向分栏：原句、译文、词典卡片均可独立滚动，
+    /// 分隔条可以拖动改变阅读比例。词典数据出现前只显示前两个 pane。
+    private var splitContent: some View {
+        GeometryReader { proxy in
+            let hasDictionary = viewModel.dictionary != nil
+            let dividerHeight: CGFloat = 10
+            let dividerCount = hasDictionary ? 2 : 1
+            let usableHeight = max(proxy.size.height - dividerHeight * CGFloat(dividerCount), 1)
+            let sourceHeight = paneHeight(
+                sourcePaneFraction * usableHeight,
+                minimum: 86,
+                maximum: usableHeight - (hasDictionary ? 86 + 72 : 86)
+            )
+            let translationHeight = hasDictionary
+                ? paneHeight(
+                    translationPaneFraction * usableHeight,
+                    minimum: 86,
+                    maximum: usableHeight - sourceHeight - 72
+                )
+                : max(usableHeight - sourceHeight, 86)
+            let dictionaryHeight = hasDictionary
+                ? max(usableHeight - sourceHeight - translationHeight, 72)
+                : 0
+
+            VStack(spacing: 0) {
+                sourcePane
+                    .frame(height: sourceHeight)
+
+                PaneDivider {
+                    sourcePaneFraction = clampedFraction(
+                        sourcePaneFraction + $0 / usableHeight,
+                        minimum: 86 / usableHeight,
+                        maximum: (usableHeight - (hasDictionary ? 86 + 72 : 86)) / usableHeight
+                    )
+                }
+
+                translationPane
+                    .frame(height: translationHeight)
+
+                if hasDictionary {
+                    PaneDivider {
+                        let remaining = max(usableHeight - sourceHeight, 1)
+                        translationPaneFraction = clampedFraction(
+                            translationPaneFraction + $0 / usableHeight,
+                            minimum: 86 / usableHeight,
+                            maximum: (remaining - 72) / usableHeight
+                        )
+                    }
+
+                    dictionaryPane
+                        .frame(height: dictionaryHeight)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+    }
+
+    private var sourcePane: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            paneTitle("原句", systemImage: "text.alignleft")
+
+            ZStack(alignment: .topLeading) {
+                SourceTextEditor(
+                    text: $viewModel.inputText,
+                    isFocused: $inputFocused,
+                    onCommandReturn: { viewModel.translateImmediately(viewModel.inputText) }
+                )
+                .padding(8)
+
+                if viewModel.inputText.isEmpty {
+                    Text("输入要翻译的文本…")
+                        .font(.system(size: 19, weight: .regular, design: .rounded))
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 17)
+                        .padding(.vertical, 15)
+                        .allowsHitTesting(false)
+                }
+            }
+            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.10), lineWidth: 0.5))
+        }
+    }
+
+    private var translationPane: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            paneTitle("译文", systemImage: "character.bubble")
+            resultArea
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    private var dictionaryPane: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            paneTitle("词典卡片", systemImage: "book.closed")
+            if let dictionary = viewModel.dictionary {
+                ScrollView {
+                    WordCard(entry: dictionary, onSpeak: { viewModel.speakResult() })
+                }
+                .scrollIndicators(.automatic)
+            }
+        }
+    }
+
+    private func paneTitle(_ title: String, systemImage: String) -> some View {
+        Label(title, systemImage: systemImage)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .frame(height: 16, alignment: .leading)
+    }
+
+    private func paneHeight(_ value: CGFloat, minimum: CGFloat, maximum: CGFloat) -> CGFloat {
+        max(min(value, max(maximum, minimum)), minimum)
+    }
+
+    private func clampedFraction(_ value: CGFloat, minimum: CGFloat, maximum: CGFloat) -> CGFloat {
+        min(max(value, minimum), max(maximum, minimum))
+    }
+
     @ViewBuilder
     private var resultArea: some View {
         ScrollView {
@@ -183,27 +289,16 @@ struct TranslationView: View {
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(.red)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+            } else if viewModel.resultText.isEmpty {
+                Text("输入后自动翻译")
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
             } else {
-                if viewModel.resultText.isEmpty {
-                    Text("输入后自动翻译")
-                        .font(.system(size: 17, weight: .regular))
-                        .foregroundStyle(.tertiary)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
-                } else {
-                    resultSection
-                }
+                resultBar
             }
         }
-    }
-
-    /// 译文主卡片 + 单词词典卡片（渐进增强，PRODUCT.md 场景 C）。
-    private var resultSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            resultBar
-            if let dictionary = viewModel.dictionary, !dictionary.isEmpty {
-                WordCard(entry: dictionary, onSpeak: { viewModel.speakResult() })
-            }
-        }
+        .scrollIndicators(.automatic)
     }
 
     private var resultBar: some View {
@@ -248,6 +343,133 @@ struct TranslationView: View {
         }
         .buttonStyle(.plain)
         .help("复制译文")
+    }
+}
+
+/// 原句编辑器：使用 AppKit 的 NSTextView 保留原生编辑能力，并同时打开横向、纵向滚动。
+/// 长句不会因为窗口较窄而被迫压缩到不可读；普通 Enter 换行，⌘Enter 立即翻译。
+private struct SourceTextEditor: NSViewRepresentable {
+    @Binding var text: String
+    @Binding var isFocused: Bool
+    let onCommandReturn: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(text: $text, onCommandReturn: onCommandReturn)
+    }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scrollView = NSScrollView()
+        scrollView.drawsBackground = false
+        scrollView.borderType = .noBorder
+        scrollView.hasVerticalScroller = true
+        scrollView.hasHorizontalScroller = true
+        scrollView.autohidesScrollers = true
+        scrollView.scrollerStyle = .overlay
+
+        let textView = SourceTextView()
+        textView.delegate = context.coordinator
+        textView.onCommandReturn = onCommandReturn
+        textView.string = text
+        textView.font = .systemFont(ofSize: 19)
+        textView.textColor = .labelColor
+        textView.backgroundColor = .clear
+        textView.drawsBackground = false
+        textView.isRichText = false
+        textView.isEditable = true
+        textView.isSelectable = true
+        textView.allowsUndo = true
+        textView.isHorizontallyResizable = true
+        textView.isVerticallyResizable = true
+        textView.autoresizingMask = [.width]
+        textView.textContainerInset = NSSize(width: 2, height: 4)
+        textView.textContainer?.lineFragmentPadding = 0
+        textView.textContainer?.widthTracksTextView = false
+        textView.textContainer?.heightTracksTextView = false
+        textView.setAccessibilityLabel("原句输入框")
+
+        scrollView.documentView = textView
+        context.coordinator.textView = textView
+        return scrollView
+    }
+
+    func updateNSView(_ scrollView: NSScrollView, context: Context) {
+        guard let textView = scrollView.documentView as? SourceTextView else { return }
+        context.coordinator.onCommandReturn = onCommandReturn
+
+        if textView.string != text {
+            textView.string = text
+        }
+        if isFocused, textView.window?.firstResponder !== textView {
+            textView.window?.makeFirstResponder(textView)
+        } else if !isFocused, textView.window?.firstResponder === textView {
+            textView.window?.makeFirstResponder(nil)
+        }
+    }
+
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        var textView: SourceTextView?
+        var onCommandReturn: () -> Void
+        private let text: Binding<String>
+
+        init(text: Binding<String>, onCommandReturn: @escaping () -> Void) {
+            self.text = text
+            self.onCommandReturn = onCommandReturn
+        }
+
+        func textDidChange(_ notification: Notification) {
+            guard let textView else { return }
+            if text.wrappedValue != textView.string {
+                text.wrappedValue = textView.string
+            }
+        }
+
+    }
+}
+
+private final class SourceTextView: NSTextView {
+    var onCommandReturn: () -> Void = {}
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if event.keyCode == 36, modifiers.contains(.command) {
+            onCommandReturn()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+}
+
+/// 内容 pane 之间的可拖拽分隔条。拖动回调传递增量，避免几何布局刷新时重复计算。
+private struct PaneDivider: View {
+    let onDrag: (CGFloat) -> Void
+    @State private var lastTranslation: CGFloat = 0
+
+    var body: some View {
+        Capsule()
+            .fill(.white.opacity(0.18))
+            .frame(width: 44, height: 3)
+            .frame(maxWidth: .infinity, minHeight: 10, maxHeight: 10)
+            .contentShape(Rectangle())
+            .onHover { hovering in
+                if hovering {
+                    NSCursor.resizeUpDown.push()
+                } else {
+                    NSCursor.pop()
+                }
+            }
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        let delta = value.translation.height - lastTranslation
+                        lastTranslation = value.translation.height
+                        onDrag(delta)
+                    }
+                    .onEnded { _ in
+                        lastTranslation = 0
+                    }
+            )
+            .accessibilityLabel("调整 pane 大小")
+            .help("拖动调整区域大小")
     }
 }
 

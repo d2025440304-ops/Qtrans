@@ -70,13 +70,13 @@ final class WindowManager: NSObject {
     // MARK: - Private
 
     private func createPanel() -> TranslationPanel {
-        let panel = TranslationPanel(contentRect: NSRect(x: 0, y: 0, width: 640, height: 280))
+        let panel = TranslationPanel(contentRect: NSRect(x: 0, y: 0, width: 640, height: 480))
         panel.contentView = NSHostingView(
             rootView: TranslationView { [weak self] in
                 self?.hide()
             }
         )
-        panel.minSize = NSSize(width: 440, height: 240)
+        panel.minSize = NSSize(width: 440, height: 360)
         panel.maxSize = NSSize(width: 1400, height: 1200)
         panel.delegate = self
         return panel
