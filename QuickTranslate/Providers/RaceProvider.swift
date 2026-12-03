@@ -56,9 +56,13 @@ struct RaceProvider: TranslationProvider {
                 }
             }
 
-            while let (index, outcome) = try await group.next() {
+            while let (_, outcome) = try await group.next() {
                 switch outcome {
                 case .success(let value):
+                    // Structured task groups wait for their children on exit.
+                    // Cancel the losing requests immediately so URLSession can
+                    // release their sockets and response buffers.
+                    group.cancelAll()
                     return value
                 case .failure(let error):
                     if firstError == nil { firstError = error }
@@ -99,7 +103,7 @@ struct RaceProvider: TranslationProvider {
         }
 
         func recordSuccess(_ index: Int) {
-            lock.withLock { lastFailure.removeValue(forKey: index) }
+            _ = lock.withLock { lastFailure.removeValue(forKey: index) }
         }
     }
 }

@@ -5,7 +5,6 @@ import ServiceManagement
 ///
 /// 全局热键只能由运行中的进程响应（macOS 系统限制），应用一旦退出热键即失效。
 /// 登录自启让应用随登录静默常驻菜单栏，保证「任意时刻按下热键窗口立即出现」。
-@MainActor
 enum LoginItemManager {
     /// 确保登录项已注册；已注册或待审批时直接返回，避免重复注册。
     /// 异步调用（AppContext.start 中 detached）：SMAppService 注册

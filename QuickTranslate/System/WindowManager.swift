@@ -12,6 +12,9 @@ final class WindowManager: NSObject {
 
     /// 性能测量：记录从触发显示到窗口真正可见的耗时。
     private var showRequestedAt: CFAbsoluteTime = 0
+    /// 窗口变为 key window 的时刻可能早于可见性检查（delegate 同步触发）。
+    private var inputFocusRequestedAt: CFAbsoluteTime = 0
+    private var selectionTask: Task<Void, Never>?
 
     /// 预创建面板（不显示）。启动时调用，避免首次热键唤起时
     /// 支付面板与 NSHostingView 创建成本（PERFORMANCE.md §4 预初始化）。
@@ -26,13 +29,19 @@ final class WindowManager: NSObject {
         if let panel, panel.isVisible {
             panel.orderOut(nil)
         } else {
+            showRequestedAt = CFAbsoluteTimeGetCurrent()
+            inputFocusRequestedAt = showRequestedAt
             show()
         }
     }
 
     /// 显示翻译窗口。
     func show() {
-        showRequestedAt = CFAbsoluteTimeGetCurrent()
+        selectionTask?.cancel()
+        if showRequestedAt == 0 {
+            showRequestedAt = CFAbsoluteTimeGetCurrent()
+            inputFocusRequestedAt = showRequestedAt
+        }
 
         if panel == nil {
             panel = createPanel()
@@ -44,6 +53,11 @@ final class WindowManager: NSObject {
         // 避免用户看到上一轮输入与译文的闪烁。
         NotificationCenter.default.post(name: .translationPanelWillReset, object: nil)
         panel.makeKeyAndOrderFront(nil)
+        if panel.isVisible {
+            let elapsedMs = (CFAbsoluteTimeGetCurrent() - showRequestedAt) * 1000
+            AppLogger.perf.info("Hotkey->WindowVisible latency: \(elapsedMs, format: .fixed(precision: 1)) ms")
+            showRequestedAt = 0
+        }
         NSApp.activate(ignoringOtherApps: true)
         // 显示后读取前台应用选中文字（非阻塞）：读到则自动填充翻译。
         // 面板 nonactivating，⌘C 会发给原前台应用，不会误 copy 面板内容。
@@ -53,14 +67,17 @@ final class WindowManager: NSObject {
     /// 后台读取选中文字并广播给内容层。
     /// 唤起延迟不受影响（热键路径已同步完成）；读取最多等 350ms。
     private func readSelectionIntoPanel() {
-        Task { @MainActor in
-            guard let selection = await SelectionReader.readSelection() else { return }
+        selectionTask = Task { @MainActor [weak self] in
+            guard let selection = try? await SelectionReader.readSelection(), !Task.isCancelled else { return }
             NotificationCenter.default.post(name: .selectionDidRead, object: selection)
+            self?.selectionTask = nil
         }
     }
 
     /// 关闭翻译窗口。
     func hide() {
+        selectionTask?.cancel()
+        selectionTask = nil
         panel?.orderOut(nil)
     }
 
@@ -105,10 +122,10 @@ final class WindowManager: NSObject {
 extension WindowManager: NSWindowDelegate {
     func windowDidBecomeKey(_ notification: Notification) {
         let now = CFAbsoluteTimeGetCurrent()
-        let elapsedMs = (now - showRequestedAt) * 1000
-        if showRequestedAt > 0 {
-            AppLogger.perf.info("Hotkey->WindowVisible latency: \(elapsedMs, format: .fixed(precision: 1)) ms")
-            showRequestedAt = 0
+        let elapsedMs = (now - inputFocusRequestedAt) * 1000
+        if inputFocusRequestedAt > 0 {
+            AppLogger.perf.info("Hotkey->InputFocus latency: \(elapsedMs, format: .fixed(precision: 1)) ms")
+            inputFocusRequestedAt = 0
         }
     }
 }
