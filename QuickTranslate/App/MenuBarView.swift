@@ -3,19 +3,29 @@ import SwiftUI
 /// 菜单栏下拉菜单。
 struct MenuBarView: View {
     @EnvironmentObject private var appContext: AppContext
+    @AppStorage(AppSettings.defaultDirectionKey) private var defaultDirection: TranslationDirection = .auto
 
     var body: some View {
-        if let hotkeyError = appContext.hotkeyError {
-            Label {
-                Text(hotkeyError)
-            } icon: {
-                Image(systemName: "exclamationmark.triangle.fill")
-            }
-            .padding(.vertical, 2)
+        if appContext.hotkeyError != nil {
+            Label("快捷键 \(AppDefaults.Hotkey.description) 冲突，正在重试…", systemImage: "exclamationmark.triangle.fill")
+            Divider()
         }
 
-        Button(appContext.hotkeyError == nil ? "翻译窗口  \(AppDefaults.Hotkey.description)" : "翻译窗口") {
-            appContext.windowManager.show()
+        if appContext.hotkeyError == nil {
+            Button("打开翻译窗口") {
+                appContext.windowManager.show()
+            }
+            .keyboardShortcut("m", modifiers: [.control, .command])
+        } else {
+            Button("打开翻译窗口") {
+                appContext.windowManager.show()
+            }
+        }
+
+        Picker("默认方向", selection: $defaultDirection) {
+            ForEach(TranslationDirection.allCases, id: \.self) { direction in
+                Text(direction.displayName).tag(direction)
+            }
         }
 
         Divider()

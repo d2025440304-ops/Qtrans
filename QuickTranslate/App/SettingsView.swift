@@ -1,64 +1,111 @@
 import SwiftUI
 
-/// 设置窗口（Phase 7）：默认翻译方向、热键状态、隐私说明。
+/// 设置窗口（Phase 7）：默认翻译方向、快捷键状态、隐私说明。
 ///
 /// 方向选项通过 `@AppStorage` 直连 UserDefaults，翻译窗口每次唤起
 /// 读取一次（`applyDefaultDirection`），设置变更即时生效，无需重启。
 struct SettingsView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var appContext: AppContext
     @AppStorage(AppSettings.defaultDirectionKey) private var defaultDirection: TranslationDirection = .auto
 
     var body: some View {
         Form {
-            Section("翻译") {
+            Section {
                 Picker("默认方向", selection: $defaultDirection) {
                     ForEach(TranslationDirection.allCases, id: \.self) { direction in
                         Text(direction.displayName).tag(direction)
                     }
                 }
                 .pickerStyle(.radioGroup)
-                Text("面板内仍可临时切换方向，仅当轮生效；再次唤起翻译窗口时恢复为此默认。")
-                    .font(.caption)
+            } header: {
+                Text("翻译")
+            } footer: {
+                Text("在翻译面板中按 ⌘L 或点击方向标签可临时切换，仅对本次会话生效；下次唤起翻译窗口时恢复此处默认。")
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
             }
 
-            Section("热键") {
-                HStack {
-                    Text("唤起翻译窗口")
-                    Spacer()
+            Section {
+                LabeledContent("唤起翻译窗口") {
                     Text(AppDefaults.Hotkey.description)
-                        .font(.system(.body, design: .monospaced).weight(.semibold))
+                        .font(.system(.callout, design: .rounded).weight(.medium))
                         .foregroundStyle(.primary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(
+                            Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.06),
+                            in: RoundedRectangle(cornerRadius: 6)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(Color(nsColor: .separatorColor).opacity(0.6), lineWidth: 0.5)
+                        )
+                        .accessibilityLabel("快捷键 \(AppDefaults.Hotkey.description)")
                 }
-                if let hotkeyError = appContext.hotkeyError {
-                    Label {
-                        Text(hotkeyError)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill")
+
+                LabeledContent("注册状态") {
+                    if appContext.hotkeyError == nil {
+                        Label("正常", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    } else {
+                        Label("冲突，正在重试", systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
                     }
-                    .foregroundStyle(.orange)
-                } else {
-                    Label("工作正常", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
                 }
-                Text("与其他应用的快捷键冲突时，QuickTranslate 会每 5 秒自动重试注册，冲突解除后无需重启即恢复。")
-                    .font(.caption)
+
+                if let hotkeyError = appContext.hotkeyError {
+                    Text(hotkeyError)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } header: {
+                Text("快捷键")
+            } footer: {
+                Text("若与其他应用的快捷键冲突，QuickTranslate 会每 5 秒自动重试注册，冲突解除后无需重启即可恢复。")
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
             }
 
-            Section("隐私") {
-                Label {
-                    Text("待翻译文本将发送至在线翻译服务（Google 免费端点等，与官方 API 等价）。请避免翻译包含密码、密钥、个人身份信息的敏感内容。")
-                } icon: {
-                    Image(systemName: "lock.shield")
-                }
-                .font(.callout)
-                Text("原文与译文不写入日志、不落盘（缓存仅存内存）；API Key 仅存 Keychain。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            Section {
+                privacyRow(
+                    systemImage: "network",
+                    title: "在线翻译服务",
+                    detail: "待翻译文本将发送至在线翻译服务（默认使用 Google 在线翻译及备用服务）。请避免输入密码、密钥或个人身份信息等敏感内容。"
+                )
+
+                privacyRow(
+                    systemImage: "lock.shield",
+                    title: "本地数据保护",
+                    detail: "原文与译文不会写入日志或本地磁盘（缓存仅存内存）；API Key 仅存于系统 Keychain。"
+                )
+            } header: {
+                Text("隐私")
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 420)
+        .frame(minWidth: 460, idealWidth: 480, minHeight: 400, idealHeight: 460)
+    }
+
+    private func privacyRow(systemImage: String, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: systemImage)
+                .font(.system(size: 14))
+                .foregroundStyle(.secondary)
+                .frame(width: 18, alignment: .center)
+                .padding(.top, 2)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.primary)
+                Text(detail)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 2)
     }
 }
