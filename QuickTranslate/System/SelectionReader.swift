@@ -23,7 +23,7 @@ enum SelectionReader {
     /// - Parameters:
     ///   - timeout: 等待剪贴板更新的最长时间（应用响应 ⌘C 需要时间）。
     /// - Returns: 选中文本；无权限 / 无选中 / 超时返回 nil。
-    static func readSelection(timeout: Duration = .milliseconds(350)) async -> String? {
+    static func readSelection(timeout: Duration = .milliseconds(350)) async throws -> String? {
         guard AXIsProcessTrusted() else {
             AppLogger.accessibility.info("Accessibility permission not granted; selection read skipped")
             return nil
@@ -48,7 +48,8 @@ enum SelectionReader {
         // 轮询剪贴板更新（10ms 间隔，最多 timeout）。
         let deadline = ContinuousClock.now + timeout
         while ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(10))
+            try Task.checkCancellation()
+            try await Task.sleep(for: .milliseconds(10))
             guard pasteboard.changeCount != baseline else { continue }
             guard let string = pasteboard.string(forType: .string),
                   !string.isEmpty else { return nil }

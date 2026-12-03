@@ -30,8 +30,10 @@ struct TranslationService: Sendable {
     /// - Returns: 翻译结果（含延迟与检测到的源语言）
     /// - Throws: 网络/解析/空结果错误
     func translate(text: String, targetLanguage: String? = nil) async throws -> TranslationResult {
+        try Task.checkCancellation()
         let start = Date()
         let detected = detector.detect(text)
+        try Task.checkCancellation()
         // 短口语英文（如 "i love u"）检测可能返回 nil；
         // 只要不含中日韩字符就按英文处理，保证展开缩写且目标语言为中文。
         let effectiveSource: String? = detected ?? (Self.containsCJK(text) ? nil : "en")
