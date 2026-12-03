@@ -20,6 +20,13 @@ struct MenuBarView: View {
 
         Divider()
 
+        // SettingsLink 打开 App Scene 的设置窗口；菜单交互本身会激活应用，
+        // 设置窗口可正常获得焦点（LSUIElement 应用无常规前台窗口）。
+        SettingsLink {
+            Text("设置…")
+        }
+        .keyboardShortcut(",")
+
         Button("退出 QuickTranslate") {
             NSApplication.shared.terminate(nil)
         }

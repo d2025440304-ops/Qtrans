@@ -14,5 +14,11 @@ struct QuickTranslateApp: App {
             MenuBarView()
                 .environmentObject(appDelegate.appContext)
         }
+
+        // 设置窗口（Phase 7）：从菜单栏「设置…」打开。
+        Settings {
+            SettingsView()
+                .environmentObject(appDelegate.appContext)
+        }
     }
 }

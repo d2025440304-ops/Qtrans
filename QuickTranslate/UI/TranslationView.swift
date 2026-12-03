@@ -79,8 +79,10 @@ struct TranslationView: View {
             pasteboardBaseline = NSPasteboard.general.changeCount
         }
         .onReceive(NotificationCenter.default.publisher(for: .translationPanelWillReset)) { _ in
-            // 每次唤起重置：清空上轮输入/译文/错误，窗口出现即空白可输入。
+            // 每次唤起重置：清空上轮输入/译文/错误，窗口出现即空白可输入；
+            // 并恢复设置中的默认方向（上一轮的临时切换不跨唤起保留，Phase 7）。
             viewModel.reset()
+            viewModel.applyDefaultDirection(AppSettings().defaultDirection)
             pasteboardBaseline = NSPasteboard.general.changeCount
         }
         // 选中文字自动读取：读取到文本时填充并立即翻译（跳过 debounce）。

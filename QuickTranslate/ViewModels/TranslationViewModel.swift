@@ -70,7 +70,22 @@ final class TranslationViewModel: ObservableObject {
         errorMessage = nil
         isLoading = false
         dictionary = nil
-        directionText = "自动检测 · 中英互译"
+        directionText = Self.pendingDirectionText(for: targetLanguageOverride)
+    }
+
+    /// 恢复为设置中的默认方向（ADR-003 / Phase 7）。
+    /// 面板每次唤起时调用：上一轮会话内面板中的临时切换不跨唤起保留。
+    func applyDefaultDirection(_ direction: TranslationDirection) {
+        targetLanguageOverride = direction.targetOverride
+    }
+
+    /// 结果未上屏时的方向占位文案：手动方向立即反映，自动模式待检测结果。
+    static func pendingDirectionText(for override: String?) -> String {
+        switch override {
+        case "en": "中文 → English"
+        case "zh-CN": "English → 中文"
+        default: "自动检测 · 中英互译"
+        }
     }
 
     /// 完全重置（面板每次唤起时调用）：取消任务、清空输入与结果。

@@ -1,0 +1,126 @@
+#!/bin/bash
+# qtrans —— 一键恢复 QuickTranslate 全局热键
+#
+# 热键由应用进程注册（Carbon RegisterEventHotKey），进程不在热键就失效。
+# 本脚本：退出旧实例 → 增量构建（Release）→ 覆盖安装到 /Applications → 重新启动。
+#
+# 用法：
+#   qtrans        退出旧实例，增量构建并覆盖安装后启动（日常用这个）
+#   qtrans -r     不构建，直接重启 /Applications 里的现有版本（代码没改时最快）
+#   qtrans -c     清空构建缓存后完整重建
+#   qtrans -h     显示帮助
+set -euo pipefail
+
+APP_NAME="QuickTranslate"
+BUNDLE_ID="com.dai.quicktranslate"
+CONFIG="Release"
+INSTALL_DIR="/Applications"
+
+# 通过符号链接调用时（~/.local/bin/qtrans），解析出真实脚本位置以定位仓库
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do
+  DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  case "$SOURCE" in /*) ;; *) SOURCE="$DIR/$SOURCE" ;; esac
+done
+REPO_DIR="$(cd -P "$(dirname "$SOURCE")/.." && pwd)"
+
+PROJECT="$REPO_DIR/QuickTranslate.xcodeproj"
+# 构建目录必须放在 ~/Library 下：仓库在 iCloud 同步的 ~/Documents 里，
+# 新构建的 .app 会被打上 FinderInfo xattr，导致 CodeSign 报 "detritus not allowed"
+BUILD_DIR="$HOME/Library/Developer/xcodebuild/QuickTranslate-qtrans"
+APP_PATH="$BUILD_DIR/Build/Products/$CONFIG/$APP_NAME.app"
+INSTALLED_APP="$INSTALL_DIR/$APP_NAME.app"
+
+usage() {
+  echo "用法: qtrans [-r|-c|-h]"
+  echo "  qtrans      增量构建（Release）→ 覆盖安装到 /Applications → 重启"
+  echo "  qtrans -r   不构建，直接重启已安装的版本"
+  echo "  qtrans -c   清空构建缓存后完整重建"
+  echo "  qtrans -h   显示帮助"
+}
+
+MODE="build"
+case "${1:-}" in
+  "") ;;
+  -r|--restart) MODE="restart" ;;
+  -c|--clean) MODE="clean" ;;
+  -h|--help) usage; exit 0 ;;
+  *) echo "qtrans: 未知参数 $1"; usage >&2; exit 2 ;;
+esac
+
+command -v xcodebuild >/dev/null || { echo "❌ 找不到 xcodebuild，请确认已安装 Xcode" >&2; exit 1; }
+[ -d "$PROJECT" ] || { echo "❌ 找不到工程: $PROJECT" >&2; exit 1; }
+
+is_running() { pgrep -xq "$APP_NAME"; }
+
+quit_app() {
+  is_running || return 0
+  echo "🛑 退出正在运行的 $APP_NAME ..."
+  # 先优雅退出（让应用走正常清理），失败再 SIGTERM
+  osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
+  for _ in $(seq 1 15); do
+    is_running || return 0
+    sleep 0.2
+  done
+  pkill -x "$APP_NAME" 2>/dev/null || true
+  sleep 0.5
+}
+
+install_app() {
+  # 先 ditto 到 /Applications 下的暂存目录，成功后再原子替换，避免中途失败把旧版删了
+  local stage="$INSTALL_DIR/.qtrans-staging-$$"
+  trap 'rm -rf "$stage"' EXIT
+  ditto "$APP_PATH" "$stage"
+  rm -rf "$INSTALLED_APP"
+  mv "$stage" "$INSTALLED_APP"
+  trap - EXIT
+}
+
+START=$(date +%s)
+
+quit_app
+
+if [ "$MODE" != "restart" ]; then
+  if [ "$MODE" = "clean" ]; then
+    echo "🧹 清理构建缓存..."
+    rm -rf "$BUILD_DIR"
+  fi
+  echo "🔨 构建 $CONFIG ..."
+  if ! xcodebuild \
+    -project "$PROJECT" \
+    -scheme "$APP_NAME" \
+    -configuration "$CONFIG" \
+    -destination 'platform=macOS,arch=arm64' \
+    -derivedDataPath "$BUILD_DIR" \
+    -quiet build; then
+    echo "❌ 构建失败（$INSTALLED_APP 中的旧版本未改动，可手动打开）" >&2
+    exit 1
+  fi
+fi
+
+if [ ! -d "$INSTALLED_APP" ]; then
+  echo "❌ 未找到 $INSTALLED_APP，请先完整构建一次（qtrans）" >&2
+  exit 1
+fi
+
+[ "$MODE" != "restart" ] && install_app
+
+open "$INSTALLED_APP"
+
+for _ in $(seq 1 25); do
+  is_running && break
+  sleep 0.2
+done
+
+if ! is_running; then
+  echo "⚠️ 已执行 open，但未检测到 $APP_NAME 进程，请手动检查" >&2
+  exit 1
+fi
+
+ELAPSED=$(( $(date +%s) - START ))
+case "$MODE" in
+  restart) echo "✅ $APP_NAME 已重启，全局热键恢复可用（${ELAPSED}s）" ;;
+  clean)   echo "✅ $APP_NAME 全量重建并启动，全局热键恢复可用（${ELAPSED}s）" ;;
+  *)       echo "✅ $APP_NAME 已构建并启动，全局热键恢复可用（${ELAPSED}s）" ;;
+esac
