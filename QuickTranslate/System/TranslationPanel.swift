@@ -3,11 +3,13 @@ import AppKit
 /// 翻译窗口：可复用的浮动面板（ADR-006）。
 ///
 /// - 无边框、透明背景，内容由 SwiftUI Liquid Glass 渲染
-/// - 按住背景拖动移动窗口；四角缩放手柄由内容层提供
+/// - 顶栏拖拽区移动窗口；四角缩放手柄由内容层提供
 /// - `nonactivatingPanel`：显示时不抢走用户前台应用，但面板自身可成为 key
 ///   （输入框可直接获得焦点）
-/// - Esc 关闭由 `cancelOperation` 处理
+/// - Esc（输入法未组字时）与 ⌘W 均可立即关闭面板
 final class TranslationPanel: NSPanel {
+    private static let escapeKeyCode: UInt16 = 53
+
     init(contentRect: NSRect) {
         super.init(
             contentRect: contentRect,
@@ -20,6 +22,8 @@ final class TranslationPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
+        // 面板单例复用，关闭时仅隐藏而不释放底层窗口资源。
+        isReleasedWhenClosed = false
         // 不使用 isMovableByWindowBackground（会让所有空白区域都可拖，误触）。
         // 移动窗口由内容层顶部的 DragBar 接管，调用 NSWindow.performDrag。
         isMovableByWindowBackground = false
@@ -28,13 +32,34 @@ final class TranslationPanel: NSPanel {
         animationBehavior = .utilityWindow
     }
 
-    /// 无边框窗口默认不可成为 key，必须重写以支持文本输入。
+    /// 无边框窗口默认不可成为 key，必须重写以支持文本输入；
+    /// 浮动工具面板不抢占主窗口身份，避免与设置窗口冲突。
     override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { true }
+    override var canBecomeMain: Bool { false }
 
     /// Esc 关闭（PRODUCT.md §6 键盘优先）。
     override func cancelOperation(_ sender: Any?) {
         orderOut(nil)
+    }
+
+    /// 面板级快捷键：Esc（输入法组字中让位于候选词取消）与 ⌘W 关闭面板。
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+
+        if modifiers == .command, event.charactersIgnoringModifiers?.lowercased() == "w" {
+            cancelOperation(nil)
+            return true
+        }
+
+        if event.keyCode == Self.escapeKeyCode, modifiers.isEmpty {
+            if let textView = firstResponder as? NSTextView, textView.hasMarkedText() {
+                return super.performKeyEquivalent(with: event)
+            }
+            cancelOperation(nil)
+            return true
+        }
+
+        return super.performKeyEquivalent(with: event)
     }
 
     /// 面板复用：SwiftUI `onAppear` 只在首次触发，隐藏后再唤起时
