@@ -135,18 +135,48 @@ struct WordDictionaryTests {
             senses: [.init(partOfSpeech: "名词", meanings: ["过期词条"])]
         )
         let service = TranslationService(provider: MockProvider(result: "译文"))
+        // 用闸门代替固定 sleep：确定性地把旧查询卡在进行中，
+        // 避免并行测试抢占主线程导致时序漂移（历史 flaky 根因）。
+        let gate = LookupGate()
         let dictionary = DictionaryService { _, _, _ in
-            try await Task.sleep(for: .milliseconds(120))
+            await gate.markStarted()
+            await gate.waitForRelease()
+            await gate.markFinished()
             return entry
         }
         let vm = TranslationViewModel(service: service, dictionaryService: dictionary, debounce: .milliseconds(5))
 
         vm.inputText = "stale"
-        try await Task.sleep(for: .milliseconds(30))
+        await gate.waitUntilStarted()
         // 新输入（词组，不触发新的增强）应使第一个增强任务作废。
         vm.inputText = "a whole sentence here"
-        try await Task.sleep(for: .milliseconds(200))
+        // 旧卡片必须在新输入时同步消失，而不是等旧任务结束。
+        #expect(vm.dictionary == nil)
 
+        await gate.open()
+        await gate.waitUntilFinished()
+        // 给过期结果的回主线程路径一个执行机会；守卫应拒绝写入。
+        for _ in 0..<20 {
+            await Task.yield()
+        }
+        #expect(vm.dictionary == nil)
+        vm.cancel()
+    }
+
+    @Test("切换输入立即清空已展示的词典卡片")
+    @MainActor
+    func newInputClearsVisibleDictionary() async throws {
+        let entry = DictionaryEntry(
+            phonetic: nil,
+            senses: [.init(partOfSpeech: "名词", meanings: ["旧词条"])]
+        )
+        let service = TranslationService(provider: MockProvider(result: "译文"))
+        let dictionary = DictionaryService { _, _, _ in entry }
+        let vm = TranslationViewModel(service: service, dictionaryService: dictionary, debounce: .milliseconds(5))
+
+        vm.inputText = "stale"
+        try await waitUntil { vm.dictionary == entry }
+        vm.inputText = "a whole sentence here"
         #expect(vm.dictionary == nil)
         vm.cancel()
     }
@@ -159,11 +189,73 @@ struct WordDictionaryTests {
         let vm = TranslationViewModel(service: service, dictionaryService: dictionary, debounce: .milliseconds(5))
 
         vm.inputText = "concurrency"
-        try await Task.sleep(for: .milliseconds(150))
+        try await waitUntil { vm.resultText == "并发" }
 
         #expect(vm.resultText == "并发")
         #expect(vm.dictionary == nil)
         #expect(vm.errorMessage == nil)
         vm.cancel()
+    }
+}
+
+// MARK: - Test Helpers
+
+/// 可控闸门：让测试确定性地观察「查询已开始」与「查询已返回」，
+/// 不依赖固定 sleep（并行测试下会抢占主线程导致 flaky）。
+private actor LookupGate {
+    private var started = false
+    private var released = false
+    private var finished = false
+    private var startedWaiter: CheckedContinuation<Void, Never>?
+    private var releaseWaiter: CheckedContinuation<Void, Never>?
+    private var finishedWaiter: CheckedContinuation<Void, Never>?
+
+    func markStarted() {
+        started = true
+        startedWaiter?.resume()
+        startedWaiter = nil
+    }
+
+    func waitUntilStarted() async {
+        guard !started else { return }
+        await withCheckedContinuation { startedWaiter = $0 }
+    }
+
+    func waitForRelease() async {
+        guard !released else { return }
+        await withCheckedContinuation { releaseWaiter = $0 }
+    }
+
+    func open() {
+        released = true
+        releaseWaiter?.resume()
+        releaseWaiter = nil
+    }
+
+    func markFinished() {
+        finished = true
+        finishedWaiter?.resume()
+        finishedWaiter = nil
+    }
+
+    func waitUntilFinished() async {
+        guard !finished else { return }
+        await withCheckedContinuation { finishedWaiter = $0 }
+    }
+}
+
+/// 轮询等待条件成立；超时记录失败而不是无限挂起。
+@MainActor
+private func waitUntil(
+    timeout: Duration = .seconds(2),
+    _ condition: @MainActor () -> Bool
+) async throws {
+    let deadline = ContinuousClock.now + timeout
+    while !condition() {
+        guard ContinuousClock.now < deadline else {
+            Issue.record("等待条件超时")
+            return
+        }
+        try await Task.sleep(for: .milliseconds(5))
     }
 }

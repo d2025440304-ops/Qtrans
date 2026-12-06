@@ -153,6 +153,9 @@ final class TranslationViewModel: ObservableObject {
         dictionaryTask?.cancel()
         dictionaryTask = nil
         generation += 1
+        // 新输入立即作废旧词典卡片：旧词条与当前原文无关，
+        // 继续展示会在译文更新前误导用户（错误状态下也不应残留）。
+        dictionary = nil
 
         let text = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
