@@ -46,8 +46,8 @@ Multi-provider racing (first success wins)
 
 **Engineering**
 - 🔑 **Privacy-first**: API keys live in the Keychain; selected text never touches the log files; no account required
-- 🔁 **Single-instance guard**, menu bar resident, optional launch-at-login
-- ✅ **71 unit tests** (Swift Testing) covering race/circuit-breaker logic, cache eviction, provider parsing, language detection, and more
+- 🔁 **Single-instance guard**, menu bar resident, launch at login
+- ✅ **103 unit tests** (Swift Testing) covering race/circuit-breaker logic, cache eviction, provider parsing, language detection, and more
 
 ## 🚀 Getting Started
 
@@ -100,7 +100,7 @@ Want DeepL / Cloud Translation / a local model? Implement the `TranslationProvid
 xcodebuild test -scheme QuickTranslate -destination 'platform=macOS,arch=arm64'
 ```
 
-71 tests across 16 suites, done in about a second.
+103 tests across 22 suites, done in about a second.
 
 ## 🗺 Roadmap
 
