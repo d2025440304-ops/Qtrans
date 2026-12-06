@@ -1,6 +1,7 @@
+import AppKit
 import SwiftUI
 
-/// 设置窗口（Phase 7）：默认翻译方向、快捷键状态、隐私说明。
+/// 设置窗口（Phase 7）：默认翻译方向、快捷键状态、选中文字权限与隐私说明。
 ///
 /// 方向选项通过 `@AppStorage` 直连 UserDefaults，翻译窗口每次唤起
 /// 读取一次（`applyDefaultDirection`），设置变更即时生效，无需重启。
@@ -8,6 +9,7 @@ struct SettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var appContext: AppContext
     @AppStorage(AppSettings.defaultDirectionKey) private var defaultDirection: TranslationDirection = .auto
+    @State private var accessibilityGranted = SelectionReader.isAccessibilityGranted
 
     var body: some View {
         Form {
@@ -69,6 +71,36 @@ struct SettingsView: View {
             }
 
             Section {
+                LabeledContent("辅助功能") {
+                    if accessibilityGranted {
+                        Label("已授权", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    } else {
+                        Label("未授权", systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    if !accessibilityGranted {
+                        Button("打开系统设置授权…") {
+                            SelectionReader.requestAccessibility()
+                            openAccessibilitySettings()
+                        }
+                    }
+                    Button("重新检查") {
+                        accessibilityGranted = SelectionReader.isAccessibilityGranted
+                    }
+                }
+            } header: {
+                Text("选中文字")
+            } footer: {
+                Text("授权后按 ⌃⌘M 会读取其他应用中选中的文字并自动翻译，且不会改动剪贴板；未授权时仍可手动输入或粘贴。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 privacyRow(
                     systemImage: "network",
                     title: "在线翻译服务",
@@ -86,6 +118,17 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(minWidth: 460, idealWidth: 480, minHeight: 400, idealHeight: 460)
+        .onAppear {
+            accessibilityGranted = SelectionReader.isAccessibilityGranted
+        }
+    }
+
+    /// 打开系统设置的辅助功能面板，用户手动勾选本应用。
+    private func openAccessibilitySettings() {
+        guard let url = URL(
+            string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        ) else { return }
+        NSWorkspace.shared.open(url)
     }
 
     private func privacyRow(systemImage: String, title: String, detail: String) -> some View {

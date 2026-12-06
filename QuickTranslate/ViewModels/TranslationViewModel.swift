@@ -109,6 +109,23 @@ final class TranslationViewModel: ObservableObject {
         translateNow()
     }
 
+    /// 选中文字回填策略：仅当用户尚未输入且读取结果未过期。
+    /// 过期判定避免用户在唤起后先打字、半秒后又被旧选中覆盖。
+    nonisolated static func shouldFillSelection(
+        input: String,
+        age: TimeInterval,
+        maxAge: TimeInterval = 1.5
+    ) -> Bool {
+        input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && age <= maxAge
+    }
+
+    /// 回填唤起前读取到的选中文字；不满足条件时静默丢弃。
+    func fillSelection(_ text: String, capturedAt: Date) {
+        let age = Date().timeIntervalSince(capturedAt)
+        guard Self.shouldFillSelection(input: inputText, age: age) else { return }
+        translateImmediately(text)
+    }
+
     /// 立即发起翻译（绕过 debounce），供粘贴/选中填充使用。
     private func translateNow() {
         scheduleTranslation(skipDebounce: true)

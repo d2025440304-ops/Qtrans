@@ -1,64 +1,92 @@
 import AppKit
 import ApplicationServices
 
-/// 选中文字读取（PRODUCT.md 核心场景：翻译「看到不会的内容」）。
-///
-/// 实现：CGEvent 模拟 ⌘C -> 轮询剪贴板 changeCount -> 读取。
-/// 需要「辅助功能」权限（AXIsProcessTrusted），未授权时静默返回 nil，
-/// 由调用方决定是否引导授权。
-///
-/// 隐私（AGENTS.md §8）：读取到的文本只进入翻译流程，绝不写日志。
-@MainActor
-enum SelectionReader {
-    /// 上次读取时的剪贴板 changeCount，用于判断本次 ⌘C 是否产生了新内容。
-    private static var lastChangeCount: Int = NSPasteboard.general.changeCount
+/// 选中文字载荷：文本与捕获时刻一起传递，供内容层判断是否已过期。
+struct SelectionPayload: Sendable {
+    let text: String
+    let capturedAt: Date
+}
 
-    /// 前置检测：是否已授予辅助功能权限（无弹窗）。
+/// 选中文字读取（PRODUCT.md 场景 B）。
+///
+/// 主路径：在翻译面板激活之前捕获系统焦点元素，再异步读取
+/// `kAXSelectedTextAttribute`。不再模拟 ⌘C，因此不会覆盖用户剪贴板，
+/// 也不依赖前台应用响应按键。
+///
+/// 任一步失败都静默返回 nil，不影响手动输入翻译（AGENTS.md §6）。
+enum SelectionReader {
+    /// 激活前捕获的焦点元素。AXUIElement 只读，跨线程使用由调用方约束。
+    struct Target: @unchecked Sendable {
+        let element: AXUIElement
+        let capturedAt: Date
+    }
+
+    /// 是否已授予辅助功能权限（无弹窗）。
     static var isAccessibilityGranted: Bool {
         AXIsProcessTrusted()
     }
 
-    /// 读取当前前台应用的选中文字。
-    ///
-    /// - Parameters:
-    ///   - timeout: 等待剪贴板更新的最长时间（应用响应 ⌘C 需要时间）。
-    /// - Returns: 选中文本；无权限 / 无选中 / 超时返回 nil。
-    static func readSelection(timeout: Duration = .milliseconds(350)) async throws -> String? {
+    /// 请求辅助功能授权：仅在未决定时弹系统框，已拒绝时不会重复弹。
+    static func requestAccessibility() {
+        // 用字面量键避免 Swift 6 对 C 全局 var 的并发检查；
+        // 值与 kAXTrustedCheckOptionPrompt 一致。
+        let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
+    }
+
+    /// 在 `NSApp.activate` 之前调用：固定当前焦点元素。
+    /// 30ms 消息超时，避免异常应用拖慢热键唤起。
+    static func captureFocusedElement() -> Target? {
         guard AXIsProcessTrusted() else {
-            AppLogger.accessibility.info("Accessibility permission not granted; selection read skipped")
+            AppLogger.accessibility.info("Accessibility permission not granted; selection capture skipped")
             return nil
         }
 
-        let pasteboard = NSPasteboard.general
-        // 记录读取前 changeCount；部分应用在无选中时也会写剪贴板，
-        // 以「基线 + 本次事件」双重判断。
-        let baseline = pasteboard.changeCount
-
-        // 模拟 ⌘C（虚拟按键码 8 = C）。
-        let source = CGEventSource(stateID: .combinedSessionState)
-        guard let keyDown = CGEvent(keyboardEventSource: source, virtualKey: 0x08, keyDown: true),
-              let keyUp = CGEvent(keyboardEventSource: source, virtualKey: 0x08, keyDown: false) else {
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, 0.03)
+        var focused: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(
+            system, kAXFocusedUIElementAttribute as CFString, &focused
+        )
+        guard status == .success,
+              let focused,
+              CFGetTypeID(focused) == AXUIElementGetTypeID() else {
             return nil
         }
-        keyDown.flags = .maskCommand
-        keyUp.flags = .maskCommand
-        keyDown.post(tap: .cghidEventTap)
-        keyUp.post(tap: .cghidEventTap)
+        // 类型 ID 已校验，CFTypeRef -> AXUIElement 是安全的。
+        return Target(element: focused as! AXUIElement, capturedAt: Date())
+    }
 
-        // 轮询剪贴板更新（10ms 间隔，最多 timeout）。
-        let deadline = ContinuousClock.now + timeout
-        while ContinuousClock.now < deadline {
-            try Task.checkCancellation()
-            try await Task.sleep(for: .milliseconds(10))
-            guard pasteboard.changeCount != baseline else { continue }
-            guard let string = pasteboard.string(forType: .string),
-                  !string.isEmpty else { return nil }
-            // 只有与上次读取不同的内容才视为新选中（用户重复翻译同一段）。
-            lastChangeCount = pasteboard.changeCount
-            AppLogger.accessibility.info("Selection read succeeded")
-            return string
+    /// 读取捕获元素的选中文字；超时或空选中返回 nil。
+    /// AX 调用可能阻塞，放到子任务执行并限制总等待时间。
+    static func selectedText(
+        from target: Target,
+        timeout: Duration = .milliseconds(300)
+    ) async -> String? {
+        await withTaskGroup(of: String?.self) { group in
+            group.addTask {
+                readSelectedText(target)
+            }
+            group.addTask {
+                try? await Task.sleep(for: timeout)
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
         }
-        AppLogger.accessibility.info("Selection read timed out (no selection?)")
-        return nil
+    }
+
+    /// 同步 AX 读取（在子任务中执行）。元素消息超时限制单次阻塞上限。
+    private static func readSelectedText(_ target: Target) -> String? {
+        guard !Task.isCancelled else { return nil }
+        AXUIElementSetMessagingTimeout(target.element, 0.25)
+        var value: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(
+            target.element, kAXSelectedTextAttribute as CFString, &value
+        )
+        guard status == .success, let text = value as? String else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 }

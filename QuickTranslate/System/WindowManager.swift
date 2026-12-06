@@ -42,6 +42,9 @@ final class WindowManager: NSObject {
     /// 显示翻译窗口。
     func show() {
         selectionTask?.cancel()
+        // 必须在面板成为 key、NSApp 激活之前固定焦点元素：
+        // 激活后系统焦点已转到本应用，再查就只剩面板自己。
+        let selectionTarget = SelectionReader.captureFocusedElement()
         showRequestedAt = CFAbsoluteTimeGetCurrent()
         inputFocusRequestedAt = showRequestedAt
 
@@ -60,18 +63,23 @@ final class WindowManager: NSObject {
             AppLogger.perf.info("Hotkey->WindowOrderedOnScreen latency: \(elapsedMs, format: .fixed(precision: 1)) ms")
         }
         NSApp.activate(ignoringOtherApps: true)
-        // 显示后读取前台应用选中文字（非阻塞）：读到则自动填充翻译。
-        // 面板 nonactivating，⌘C 会发给原前台应用，不会误 copy 面板内容。
-        readSelectionIntoPanel()
+        // 显示后读取选中文字（非阻塞）：读到则交给内容层填充。
+        readSelectionIntoPanel(selectionTarget)
     }
 
     /// 后台读取选中文字并广播给内容层。
-    /// 唤起延迟不受影响（热键路径已同步完成）；读取最多等 350ms。
-    private func readSelectionIntoPanel() {
-        selectionTask = Task { @MainActor [weak self] in
-            guard let selection = try? await SelectionReader.readSelection(), !Task.isCancelled else { return }
-            NotificationCenter.default.post(name: .selectionDidRead, object: selection)
-            self?.selectionTask = nil
+    /// 唤起延迟不受影响（热键路径已同步完成）；读取最多等 300ms。
+    private func readSelectionIntoPanel(_ target: SelectionReader.Target?) {
+        guard let target else { return }
+        selectionTask = Task { [weak self] in
+            guard let text = await SelectionReader.selectedText(from: target),
+                  !Task.isCancelled else { return }
+            guard let self, !Task.isCancelled else { return }
+            self.selectionTask = nil
+            NotificationCenter.default.post(
+                name: .selectionDidRead,
+                object: SelectionPayload(text: text, capturedAt: target.capturedAt)
+            )
         }
     }
 

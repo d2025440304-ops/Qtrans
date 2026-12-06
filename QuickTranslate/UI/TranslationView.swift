@@ -123,9 +123,10 @@ struct TranslationView: View {
             pasteboardBaseline = NSPasteboard.general.changeCount
         }
         // 选中文字自动读取：读取到文本时填充并立即翻译（跳过 debounce）。
+        // 只接受唤起前捕获、且用户尚未输入的结果，避免覆盖正在输入的内容。
         .onReceive(NotificationCenter.default.publisher(for: .selectionDidRead)) { note in
-            guard let selection = note.object as? String else { return }
-            viewModel.translateImmediately(selection)
+            guard let payload = note.object as? SelectionPayload else { return }
+            viewModel.fillSelection(payload.text, capturedAt: payload.capturedAt)
         }
         // 粘贴跳过 debounce：剪贴板新内容 + 输入文本较基线突变（>20 字符）
         // 视为粘贴，立即翻译而非再等 250ms（P2 性能优化）。
