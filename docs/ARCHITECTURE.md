@@ -61,12 +61,19 @@ UI 不负责：
 protocol TranslationProvider {
     func translate(
         text: String,
-        sourceLanguage: Language?,
-        targetLanguage: Language
-    ) async throws -> TranslationResult
+        sourceLanguage: String?,
+        targetLanguage: String
+    ) async throws -> ProviderOutput
+}
+
+struct ProviderOutput {
+    let text: String
+    let provider: String
+    let dictionary: DictionaryEntry?
 }
 ```
 
+单词模式由 Provider 在同一次响应中带回词典；`RaceProvider` 负责错峰竞速与熔断，
 具体 Provider 不应该污染 UI。
 
 ## 6. GlobalHotkeyManager
@@ -91,17 +98,17 @@ protocol TranslationProvider {
 
 窗口应该尽可能复用。
 
-## 8. AccessibilityManager
+## 8. SelectionReader
 
 负责：
 - Accessibility Permission
-- Selected Text
-- Current Application
-- Error Handling
+- 在窗口激活前捕获系统焦点元素
+- 异步读取选中文字（`kAXSelectedTextAttribute`）
+- 错误与超时静默降级
 
-不能把 Accessibility 逻辑散落在 UI。
+不模拟 ⌘C，因此不会覆盖用户剪贴板。不能把 Accessibility 逻辑散落在 UI。
 
-## 9. CacheManager
+## 9. TranslationCache
 
 负责：
 - Get
@@ -109,6 +116,7 @@ protocol TranslationProvider {
 - Evict
 - Clear
 
+内存缓存、FIFO 淘汰，键包含 provider / 源语言 / 目标语言 / 原文摘要。
 采用简单可靠的实现。
 
 ## 10. Storage
