@@ -8,7 +8,15 @@ import Foundation
 @MainActor
 final class AppContext: ObservableObject {
     /// 窗口管理器在启动时创建（PERFORMANCE.md §4 预初始化）。
-    let windowManager = WindowManager()
+    /// 翻译服务由组合根持有并注入，缓存/熔断状态不随 View 重建丢失。
+    let windowManager: WindowManager
+
+    init() {
+        windowManager = WindowManager(
+            translationService: TranslationService(),
+            dictionaryService: DictionaryService()
+        )
+    }
 
     /// 热键注册失败原因；nil 表示热键可用。菜单栏据此显示警告，
     /// 避免用户在热键被其他实例/应用占用时无从判断（PRODUCT.md §5）。

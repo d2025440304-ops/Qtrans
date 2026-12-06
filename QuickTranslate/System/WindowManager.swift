@@ -10,6 +10,19 @@ final class WindowManager: NSObject {
     /// 单例复用的翻译面板。
     private(set) var panel: TranslationPanel?
 
+    /// 翻译服务由组合根注入：缓存与 Provider 健康状态跟随应用生命周期。
+    private let translationService: TranslationService
+    private let dictionaryService: DictionaryService
+
+    init(
+        translationService: TranslationService = TranslationService(),
+        dictionaryService: DictionaryService = DictionaryService()
+    ) {
+        self.translationService = translationService
+        self.dictionaryService = dictionaryService
+        super.init()
+    }
+
     /// 性能测量：记录从触发显示到窗口真正上屏的耗时。
     /// orderFront 返回时窗口尚未绘制，因此「可见」以
     /// `NSWindow.didChangeOcclusionStateNotification` 为准。
@@ -100,9 +113,15 @@ final class WindowManager: NSObject {
     private func createPanel() -> TranslationPanel {
         let panel = TranslationPanel(contentRect: NSRect(x: 0, y: 0, width: 640, height: 480))
         panel.contentView = NSHostingView(
-            rootView: TranslationView { [weak self] in
-                self?.hide()
-            }
+            rootView: TranslationView(
+                viewModel: TranslationViewModel(
+                    service: translationService,
+                    dictionaryService: dictionaryService
+                ),
+                onClose: { [weak self] in
+                    self?.hide()
+                }
+            )
         )
         panel.minSize = NSSize(width: 440, height: 360)
         panel.maxSize = NSSize(width: 1400, height: 1200)

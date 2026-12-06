@@ -9,7 +9,7 @@ struct TranslationView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.controlActiveState) private var controlActiveState
 
-    @StateObject private var viewModel = TranslationViewModel()
+    @StateObject private var viewModel: TranslationViewModel
     /// 一次性聚焦触发计数器：仅在窗口出现或重新成为 key 时递增，避免普通重绘抢焦点。
     @State private var focusRequestID = 0
     @State private var isEditorFocused = false
@@ -38,7 +38,8 @@ struct TranslationView: View {
     private static let outerCornerRadius: CGFloat = 24
     private static let innerCornerRadius: CGFloat = 12
 
-    init(onClose: @escaping () -> Void = {}) {
+    init(viewModel: TranslationViewModel, onClose: @escaping () -> Void = {}) {
+        _viewModel = StateObject(wrappedValue: viewModel)
         self.onClose = onClose
     }
 

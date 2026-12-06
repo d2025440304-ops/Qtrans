@@ -16,9 +16,7 @@
 - [ ] 清空缓存入口
 
 ### [工程]
-- [ ] `TranslationView.swift` 拆分（1179 行、6 个类型）
 - [ ] Panel 事件由 NotificationCenter 改为类型化协调器
-- [ ] 组合根持有 TranslationService / DictionaryService（当前由 View 默认初始化）
 - [ ] 四角缩放去掉 `window.nextEvent` 嵌套事件循环
 - [ ] `TranslationCache` 负缓存：缺失的 ldfy key 不重复查询 Keychain
 
