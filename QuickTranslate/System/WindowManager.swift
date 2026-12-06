@@ -10,7 +10,9 @@ final class WindowManager: NSObject {
     /// 单例复用的翻译面板。
     private(set) var panel: TranslationPanel?
 
-    /// 性能测量：记录从触发显示到窗口真正可见的耗时。
+    /// 性能测量：记录从触发显示到窗口真正上屏的耗时。
+    /// orderFront 返回时窗口尚未绘制，因此「可见」以
+    /// `NSWindow.didChangeOcclusionStateNotification` 为准。
     private var showRequestedAt: CFAbsoluteTime = 0
     /// 窗口变为 key window 的时刻可能早于可见性检查（delegate 同步触发）。
     private var inputFocusRequestedAt: CFAbsoluteTime = 0
@@ -24,13 +26,15 @@ final class WindowManager: NSObject {
         }
     }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     /// 显示/隐藏切换（热键调用）。
     func toggle() {
         if let panel, panel.isVisible {
             panel.orderOut(nil)
         } else {
-            showRequestedAt = CFAbsoluteTimeGetCurrent()
-            inputFocusRequestedAt = showRequestedAt
             show()
         }
     }
@@ -38,10 +42,8 @@ final class WindowManager: NSObject {
     /// 显示翻译窗口。
     func show() {
         selectionTask?.cancel()
-        if showRequestedAt == 0 {
-            showRequestedAt = CFAbsoluteTimeGetCurrent()
-            inputFocusRequestedAt = showRequestedAt
-        }
+        showRequestedAt = CFAbsoluteTimeGetCurrent()
+        inputFocusRequestedAt = showRequestedAt
 
         if panel == nil {
             panel = createPanel()
@@ -55,8 +57,7 @@ final class WindowManager: NSObject {
         panel.makeKeyAndOrderFront(nil)
         if panel.isVisible {
             let elapsedMs = (CFAbsoluteTimeGetCurrent() - showRequestedAt) * 1000
-            AppLogger.perf.info("Hotkey->WindowVisible latency: \(elapsedMs, format: .fixed(precision: 1)) ms")
-            showRequestedAt = 0
+            AppLogger.perf.info("Hotkey->WindowOrderedOnScreen latency: \(elapsedMs, format: .fixed(precision: 1)) ms")
         }
         NSApp.activate(ignoringOtherApps: true)
         // 显示后读取前台应用选中文字（非阻塞）：读到则自动填充翻译。
@@ -78,6 +79,8 @@ final class WindowManager: NSObject {
     func hide() {
         selectionTask?.cancel()
         selectionTask = nil
+        showRequestedAt = 0
+        inputFocusRequestedAt = 0
         panel?.orderOut(nil)
     }
 
@@ -96,6 +99,14 @@ final class WindowManager: NSObject {
         panel.minSize = NSSize(width: 440, height: 360)
         panel.maxSize = NSSize(width: 1400, height: 1200)
         panel.delegate = self
+        // 上屏时刻以 occlusion 状态变化为准：orderFront 只表示窗口已排序，
+        // 此时内容尚未绘制，用 isVisible 记录会把指标测早（PERFORMANCE.md §5）。
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleOcclusionChange(_:)),
+            name: NSWindow.didChangeOcclusionStateNotification,
+            object: panel
+        )
         return panel
     }
 
@@ -127,5 +138,18 @@ extension WindowManager: NSWindowDelegate {
             AppLogger.perf.info("Hotkey->InputFocus latency: \(elapsedMs, format: .fixed(precision: 1)) ms")
             inputFocusRequestedAt = 0
         }
+    }
+
+    /// 窗口真正可见（未被遮挡）时记录上屏延迟。
+    /// orderFront 之后系统在下一次显示周期更新 occlusionState。
+    @objc private func handleOcclusionChange(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow,
+              window === panel,
+              window.isVisible,
+              window.occlusionState.contains(.visible),
+              showRequestedAt > 0 else { return }
+        let elapsedMs = (CFAbsoluteTimeGetCurrent() - showRequestedAt) * 1000
+        AppLogger.perf.info("Hotkey->WindowVisible latency: \(elapsedMs, format: .fixed(precision: 1)) ms")
+        showRequestedAt = 0
     }
 }

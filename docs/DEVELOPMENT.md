@@ -52,9 +52,22 @@ Commit
 - 检查 Runtime Error
 - 检查相关边界情况
 
+一条命令完成构建、全量测试与警告汇总：
+
+```bash
+scripts/test.sh
+```
+
 ## 5. 性能相关任务
 
 必须提供实际测量结果。
+
+```bash
+scripts/bench.sh -n 20      # 热键 → 窗口上屏（自动；需辅助功能授权）
+scripts/bench.sh --manual   # 无权限时手动按热键
+```
+
+结果记录到 `docs/PERFORMANCE.md` §12 的基线表。
 
 禁止只说：
 - “应该很快”

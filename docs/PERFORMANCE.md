@@ -127,3 +127,27 @@ provider
 ## 11. 性能回归
 
 任何涉及 Window、Hotkey、Translation、Cache 的重大修改，都应该重新测试性能。
+
+## 12. 基线测量（Benchmark）
+
+延迟结论必须来自可重复的实测，工具为 `scripts/bench.sh`：
+
+```bash
+scripts/bench.sh -n 20          # 自动合成 ⌃⌘M（需一次性授予终端辅助功能权限）
+scripts/bench.sh --manual       # 无权限时手动按热键
+```
+
+- 构建：Release，独立派生数据目录，避免开发构建干扰。
+- 采样：默认 10 次窗口显示，统计 p50 / p95。
+- 指标定义：
+  - `WindowOrderedOnScreen`：`makeKeyAndOrderFront` 返回，窗口已排序但尚未绘制。
+  - `WindowVisible`：`occlusionState` 变为可见，最接近“用户看到窗口”。
+  - `InputFocus`：窗口成为 key，可开始输入。
+  - 热键回调经 Carbon → 主线程的耗时包含在 `WindowVisible` 内。
+- 记录要求：同一台机器、同一构建配置下的数字才可比较；测试宿主里的数值不算基线。
+
+| 日期 | 提交 | 构建 | 样本 | WindowVisible p50 | p95 | InputFocus p50 | p95 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-06 | 工具建立 | Release | 待实测 | 待实测 | 待实测 | 待实测 | 待实测 |
+
+首次运行后把实际数字补入上表，并在每次涉及 Hotkey / Window / 启动路径的改动后追加一行。
