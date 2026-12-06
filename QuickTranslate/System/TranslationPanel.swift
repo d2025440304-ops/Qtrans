@@ -20,10 +20,11 @@ final class TranslationPanel: NSPanel {
         isFloatingPanel = true
         level = .floating
         isOpaque = false
-        // 完全透明的无边框窗口会被系统在四周画一圈黑色描边，四角尤为明显。
-        // 给一个肉眼不可见的底色，既保留玻璃透明观感，又避开该描边。
-        backgroundColor = NSColor.black.withAlphaComponent(0.004)
-        hasShadow = true
+        backgroundColor = .clear
+        // WindowServer 会把 1px 黑色描边画进窗口阴影：完全透明的无边框窗口
+        // 四周因此出现一圈黑边，四角与玻璃高光叠成接缝。关闭系统阴影即可
+        // 同时去掉描边；面板的层次由玻璃材质自身的边缘高光承担。
+        hasShadow = false
         // 面板单例复用，关闭时仅隐藏而不释放底层窗口资源。
         isReleasedWhenClosed = false
         // 不使用 isMovableByWindowBackground（会让所有空白区域都可拖，误触）。
