@@ -9,6 +9,24 @@ struct TranslationResult: Sendable, Equatable {
     let provider: String
     let latency: TimeInterval
     let timestamp: Date
+    /// 单词模式的词典数据：与译文同一次请求取回，缺失时为 nil。
+    let dictionary: DictionaryEntry?
+}
+
+/// Provider 单次输出：译文 + 可选词典 + 实际胜出的 Provider。
+///
+/// 单词模式需要译文与词典同源，避免为同一个词再发一次请求
+/// （旧链路：竞速 4 次 + 词典 1 次）。
+struct ProviderOutput: Sendable, Equatable {
+    let text: String
+    let provider: String
+    let dictionary: DictionaryEntry?
+
+    init(text: String, provider: String, dictionary: DictionaryEntry? = nil) {
+        self.text = text
+        self.provider = provider
+        self.dictionary = dictionary
+    }
 }
 
 /// 单词模式的词典条目（PRODUCT.md 场景 C）。

@@ -13,7 +13,11 @@ protocol TranslationProvider: Sendable {
     ///   - text: 待翻译原文
     ///   - sourceLanguage: 源语言 ISO 代码；nil 表示自动检测
     ///   - targetLanguage: 目标语言 ISO 代码
-    /// - Returns: 翻译后的文本
+    /// - Returns: 译文；单词输入时同时带回词典（同一次请求）
     /// - Throws: 网络/解析错误（由具体实现决定）
-    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String
+    func translate(
+        text: String,
+        sourceLanguage: String?,
+        targetLanguage: String
+    ) async throws -> ProviderOutput
 }

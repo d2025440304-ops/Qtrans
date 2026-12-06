@@ -22,6 +22,43 @@ struct WordDictionaryTests {
 
     // MARK: - URL 构造
 
+    @Test("单词请求在同一 URL 中携带 dt=t/bd/rm")
+    func googleWordURLIncludesDictionaryParams() throws {
+        let url = try #require(GoogleTranslateProvider.makeURL(
+            text: "run", sourceLanguage: "en", targetLanguage: "zh-CN", includeDictionary: true
+        ))
+        let query = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.query)
+        #expect(query.contains("dt=t"))
+        #expect(query.contains("dt=bd"))
+        #expect(query.contains("dt=rm"))
+
+        let plain = try #require(GoogleTranslateProvider.makeURL(
+            text: "how are you", sourceLanguage: "en", targetLanguage: "zh-CN"
+        ))
+        let plainQuery = try #require(URLComponents(url: plain, resolvingAgainstBaseURL: false)?.query)
+        #expect(!plainQuery.contains("dt=bd"))
+        #expect(!plainQuery.contains("dt=rm"))
+    }
+
+    @Test("单词响应一次解析出译文与词典")
+    func parsesTranslationAndDictionaryTogether() throws {
+        let json = """
+        [[["跑步","run",null,null,10],[null,null,"Pǎobù","rən"]],[["verb",["运行","执行","跑","经营","奔跑"],null,"run",10],["noun",["跑步","奔跑"],null,"run",5]],"en"]
+        """
+        let output = try GoogleTranslateProvider.parseOutput(
+            data: Data(json.utf8), includeDictionary: true
+        )
+        #expect(output.text == "跑步")
+        #expect(output.dictionary?.senses.count == 2)
+        #expect(output.dictionary?.phonetic == "rən")
+
+        let plain = try GoogleTranslateProvider.parseOutput(
+            data: Data(json.utf8), includeDictionary: false
+        )
+        #expect(plain.text == "跑步")
+        #expect(plain.dictionary == nil)
+    }
+
     @Test("词典 URL：同时携带 dt=t/bd/rm 三个参数")
     func makeURLIncludesDictionaryParams() throws {
         let url = try #require(DictionaryService.makeURL(word: "concurrency", sourceLanguage: "en", targetLanguage: "zh-CN"))
@@ -181,6 +218,27 @@ struct WordDictionaryTests {
         vm.cancel()
     }
 
+    @Test("Provider 已带回词典时跳过兜底查询")
+    @MainActor
+    func providerDictionarySkipsFallback() async throws {
+        let entry = DictionaryEntry(
+            phonetic: nil,
+            senses: [.init(partOfSpeech: "名词", meanings: ["并发"])]
+        )
+        let service = TranslationService(provider: DictionaryOutputProvider(entry: entry))
+        let dictionary = DictionaryService { _, _, _ in
+            Issue.record("Provider 已返回词典，不应再发起兜底查询")
+            return nil
+        }
+        let vm = TranslationViewModel(service: service, dictionaryService: dictionary, debounce: .milliseconds(5))
+
+        vm.inputText = "concurrency"
+        try await waitUntil { vm.resultText == "并发" }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(vm.dictionary == entry)
+        vm.cancel()
+    }
+
     @Test("词典查询失败静默降级：译文正常展示，卡片为 nil")
     @MainActor
     func lookupFailureDegradesSilently() async throws {
@@ -195,6 +253,16 @@ struct WordDictionaryTests {
         #expect(vm.dictionary == nil)
         #expect(vm.errorMessage == nil)
         vm.cancel()
+    }
+}
+
+/// 返回固定词典的 Provider：模拟单词模式一次请求同时带回译文与词典。
+private struct DictionaryOutputProvider: TranslationProvider {
+    let entry: DictionaryEntry
+    var name: String { "dictionary-mock" }
+
+    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> ProviderOutput {
+        ProviderOutput(text: "并发", provider: name, dictionary: entry)
     }
 }
 

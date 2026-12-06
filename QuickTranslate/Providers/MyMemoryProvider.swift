@@ -17,7 +17,7 @@ struct MyMemoryProvider: TranslationProvider {
     /// 单次查询上限（MyMemory 文档为 500 字符；留余量避免边界被拒）。
     private static let chunkLength = 480
 
-    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
+    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> ProviderOutput {
         let source = Self.resolveSource(sourceLanguage, text: text)
         let chunks = Self.chunks(of: text)
         var pieces: [String] = []
@@ -32,7 +32,7 @@ struct MyMemoryProvider: TranslationProvider {
                 text: chunk, source: source, targetLanguage: targetLanguage
             ))
         }
-        return pieces.joined()
+        return ProviderOutput(text: pieces.joined(), provider: name)
     }
 
     private static func performWithRetry(

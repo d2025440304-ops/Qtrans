@@ -82,7 +82,7 @@ struct TranslationQualityEvalTests {
         // 免 Key 链路：排除 ldfy（其 API Key 在 Keychain，测试进程签名不同，
         // 读取会触发系统密码弹窗；评估只考察翻译质量，无需 ldfy 参与）。
         let service = TranslationService(
-            provider: RaceProvider([GoogleTranslateProvider(), GoogleMobileTranslateProvider(), MyMemoryProvider()])
+            provider: RaceProvider([GoogleTranslateProvider(), MyMemoryProvider()])
         )
         var results: [QualityCaseResult] = []
 

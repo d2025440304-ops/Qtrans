@@ -19,8 +19,15 @@ struct GoogleTranslateProvider: TranslationProvider {
     /// 最大尝试次数（首次 + 重试）。端点偶发连接失败，重试常可恢复。
     private static let maxAttempts = 2
 
-    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
-        guard let url = Self.makeURL(text: text, sourceLanguage: sourceLanguage, targetLanguage: targetLanguage) else {
+    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> ProviderOutput {
+        // 单词模式一次请求同时取回译文与词典，避免额外的词典请求。
+        let includeDictionary = DictionaryService.isWordLike(text)
+        guard let url = Self.makeURL(
+            text: text,
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage,
+            includeDictionary: includeDictionary
+        ) else {
             throw TranslationError.invalidResponse
         }
 
@@ -39,7 +46,11 @@ struct GoogleTranslateProvider: TranslationProvider {
                 try await Task.sleep(nanoseconds: backoff)
             }
             do {
-                return try await Self.perform(request: request)
+                let (translated, dictionary) = try await Self.perform(
+                    request: request,
+                    includeDictionary: includeDictionary
+                )
+                return ProviderOutput(text: translated, provider: name, dictionary: dictionary)
             } catch let error as TranslationError {
                 // 仅网络类错误可重试；解析/空结果错误重试无意义。
                 guard error == .network else { throw error }
@@ -51,7 +62,10 @@ struct GoogleTranslateProvider: TranslationProvider {
 
     /// 发起单次请求并解析响应。取消信号透传为 `CancellationError`，
     /// 不被映射为网络错误（否则重试逻辑会对已取消请求继续发请求）。
-    private static func perform(request: URLRequest) async throws -> String {
+    private static func perform(
+        request: URLRequest,
+        includeDictionary: Bool
+    ) async throws -> (String, DictionaryEntry?) {
         let (data, response): (Data, URLResponse)
         do {
             (data, response) = try await URLSession.shared.data(for: request)
@@ -66,11 +80,21 @@ struct GoogleTranslateProvider: TranslationProvider {
             throw TranslationError.network
         }
 
-        let (translated, _) = try Self.parse(data: data)
+        return try Self.parseOutput(data: data, includeDictionary: includeDictionary)
+    }
+
+    /// 同一次响应解析译文与词典（单词模式）。设计为 `static` 便于单测。
+    /// 词典是渐进增强：解析失败不影响译文上屏。
+    static func parseOutput(
+        data: Data,
+        includeDictionary: Bool
+    ) throws -> (text: String, dictionary: DictionaryEntry?) {
+        let (translated, _) = try parse(data: data)
         guard !translated.isEmpty else {
             throw TranslationError.emptyResult
         }
-        return translated
+        let dictionary = includeDictionary ? (try? DictionaryService.parse(data: data)) : nil
+        return (translated, dictionary)
     }
 
     /// 构造请求 URL。设计为 `static` 便于单元测试（不依赖网络）。
@@ -78,17 +102,26 @@ struct GoogleTranslateProvider: TranslationProvider {
     /// 使用 `percentEncodedQueryItems` 手动编码：`URLComponents.queryItems`
     /// 不会编码 `+`，而 query string 中 `+` 会被服务端解释为空格，
     /// 导致 "C++" 类文本丢失（PRODUCT.md 场景 D）。
-    static func makeURL(text: String, sourceLanguage: String?, targetLanguage: String) -> URL? {
+    static func makeURL(
+        text: String,
+        sourceLanguage: String?,
+        targetLanguage: String,
+        includeDictionary: Bool = false
+    ) -> URL? {
         guard var components = URLComponents(string: "https://translate.googleapis.com/translate_a/single") else {
             return nil
         }
-        let items: [(name: String, value: String)] = [
+        var items: [(name: String, value: String)] = [
             ("client", "gtx"),
             ("sl", sourceLanguage ?? "auto"),
             ("tl", targetLanguage),
             ("dt", "t"),
-            ("q", text),
         ]
+        if includeDictionary {
+            items.append(("dt", "bd"))
+            items.append(("dt", "rm"))
+        }
+        items.append(("q", text))
         components.percentEncodedQueryItems = items.map { item in
             URLQueryItem(name: item.name, value: percentEncoded(item.value))
         }

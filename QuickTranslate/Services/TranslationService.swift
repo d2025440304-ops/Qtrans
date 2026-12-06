@@ -11,10 +11,14 @@ struct TranslationService: Sendable {
     /// 内存缓存：重复查询不再走网络（ARCHITECTURE.md §9）。类引用随 struct 拷贝共享。
     private let cache = TranslationCache()
 
-    /// 默认 Provider 链：并发竞争 ldfy/gtx/mobile/MyMemory，谁先成功用谁。
-    /// ldfy key 缺失或上游不可用时，其余 Provider 自动接管。
+    /// 默认 Provider 链：Google 立即发起，ldfy / MyMemory 依次延迟 250ms。
+    /// 正常网络下首个成功即取消其余，避免为每次翻译发多个请求；
+    /// Google 不可达时兜底仍能在 250ms 后接管（ADR-011）。
     static func makeDefaultProvider() -> any TranslationProvider {
-        RaceProvider([LdfyTranslateProvider(), GoogleTranslateProvider(), GoogleMobileTranslateProvider(), MyMemoryProvider()])
+        RaceProvider(
+            [GoogleTranslateProvider(), LdfyTranslateProvider(), MyMemoryProvider()],
+            hedgeDelay: .milliseconds(250)
+        )
     }
 
     init(provider: any TranslationProvider = makeDefaultProvider(),
@@ -52,24 +56,26 @@ struct TranslationService: Sendable {
                 translatedText: cached,
                 provider: provider.name,
                 latency: Date().timeIntervalSince(start),
-                timestamp: start
+                timestamp: start,
+                dictionary: nil
             )
         }
 
-        let translated = try await provider.translate(text: normalizedText,
-                                                      sourceLanguage: effectiveSource,
-                                                      targetLanguage: target)
-        cache.set(cacheKey, value: translated)
+        let output = try await provider.translate(text: normalizedText,
+                                                  sourceLanguage: effectiveSource,
+                                                  targetLanguage: target)
+        cache.set(cacheKey, value: output.text)
         let latency = Date().timeIntervalSince(start)
 
         return TranslationResult(
             sourceText: text,
             sourceLanguage: detected ?? "auto",
             targetLanguage: target,
-            translatedText: translated,
-            provider: provider.name,
+            translatedText: output.text,
+            provider: output.provider,
             latency: latency,
-            timestamp: start
+            timestamp: start,
+            dictionary: output.dictionary
         )
     }
 

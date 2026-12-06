@@ -370,14 +370,14 @@ struct MockProvider: TranslationProvider {
 
     var name: String { "mock" }
 
-    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
+    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> ProviderOutput {
         if let delay {
             try await Task.sleep(for: delay)
         }
         if let error {
             throw error
         }
-        return result
+        return ProviderOutput(text: result, provider: name)
     }
 }
 
@@ -404,11 +404,11 @@ final class RecordingProvider: TranslationProvider, @unchecked Sendable {
         lock.withLock { storedCallCount }
     }
 
-    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
+    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> ProviderOutput {
         lock.withLock {
             storedText = text
             storedCallCount += 1
         }
-        return result
+        return ProviderOutput(text: result, provider: name)
     }
 }

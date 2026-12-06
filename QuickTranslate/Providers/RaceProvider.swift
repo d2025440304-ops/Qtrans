@@ -12,6 +12,10 @@ import Foundation
 /// - 全部处于冷却期时放行全部（重新试探总比直接失败好）。
 struct RaceProvider: TranslationProvider {
     let providers: [any TranslationProvider]
+    /// 错峰启动间隔：首选立即发起，后续候选依次延迟。
+    /// 正常网络下首选先返回，后续请求根本不会发出（请求预算优先）；
+    /// 首选变慢或不可达时，兜底仍在可接受时间内接管。
+    let hedgeDelay: Duration
 
     /// 熔断状态表。类引用随 struct 拷贝共享；按数组下标记录，
     /// 避免同名 Provider（如测试 mock）互相干扰。
@@ -21,20 +25,34 @@ struct RaceProvider: TranslationProvider {
         providers.map(\.name).joined(separator: "+")
     }
 
-    init(_ providers: [any TranslationProvider], cooldown: Duration = .seconds(60)) {
+    init(
+        _ providers: [any TranslationProvider],
+        cooldown: Duration = .seconds(60),
+        hedgeDelay: Duration = .zero
+    ) {
         self.providers = providers
+        self.hedgeDelay = hedgeDelay
         self.health = HealthBoard(cooldown: cooldown)
     }
 
-    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
+    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> ProviderOutput {
         try Task.checkCancellation()
         let candidates = health.availableIndices(count: providers.count)
         var firstError: (any Error)?
 
-        return try await withThrowingTaskGroup(of: (Int, Result<String, Error>).self) { group in
-            for index in candidates {
+        return try await withThrowingTaskGroup(of: (Int, Result<ProviderOutput, Error>).self) { group in
+            for (offset, index) in candidates.enumerated() {
                 let provider = providers[index]
+                let delaySteps = offset
+                let hedgeDelay = hedgeDelay
                 group.addTask {
+                    // 错峰启动：前 offset 个候选各等待一个 hedgeDelay。
+                    // 被取消时 sleep 抛出，走下面的失败分支但不计入熔断。
+                    if delaySteps > 0, hedgeDelay > .zero {
+                        for _ in 0..<delaySteps {
+                            try await Task.sleep(for: hedgeDelay)
+                        }
+                    }
                     // 子任务不抛出：把结果连同下标带回，便于记录熔断状态。
                     // 健康状态在子任务内回写：胜者提前 return 后，晚到的失败
                     // 结果不再经过消费循环，若在循环里记录会被静默丢弃，

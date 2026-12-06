@@ -210,12 +210,16 @@ final class TranslationViewModel: ObservableObject {
                     )
                     self.isLoading = false
                     self.lastTargetLanguage = result.targetLanguage
-                    self.scheduleEnrichment(
-                        text: text,
-                        source: result.sourceLanguage,
-                        target: result.targetLanguage,
-                        generation: generation
-                    )
+                    // 译文与词典同源返回：先上屏，缺词典时才走兜底查询。
+                    self.dictionary = result.dictionary
+                    if result.dictionary?.isEmpty != false {
+                        self.scheduleEnrichment(
+                            text: text,
+                            source: result.sourceLanguage,
+                            target: result.targetLanguage,
+                            generation: generation
+                        )
+                    }
                     // 端到端延迟埋点：输入停止 -> 译文上屏。只记录长度与毫秒数，
                     // 不记录任何用户内容（AGENTS.md §8）。
                     AppLogger.perf.info(

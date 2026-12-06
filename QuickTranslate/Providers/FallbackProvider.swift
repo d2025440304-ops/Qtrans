@@ -20,7 +20,7 @@ struct FallbackProvider: TranslationProvider {
         self.fallbacks = fallbacks
     }
 
-    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
+    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> ProviderOutput {
         // 入口即查取消：已取消的任务不应再发任何请求。
         try Task.checkCancellation()
         var primaryError: Error?

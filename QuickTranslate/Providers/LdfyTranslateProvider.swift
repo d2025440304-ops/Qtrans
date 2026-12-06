@@ -8,7 +8,7 @@ struct LdfyTranslateProvider: TranslationProvider {
     private static let timeout: TimeInterval = 4
     private static let maxAttempts = 2
 
-    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
+    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> ProviderOutput {
         guard let url = Self.endpoint else { throw TranslationError.invalidResponse }
         guard let apiKey = try KeychainStore.load(.ldfyAPIKey), !apiKey.isEmpty else {
             throw TranslationError.network
@@ -41,7 +41,7 @@ struct LdfyTranslateProvider: TranslationProvider {
                 try await Task.sleep(nanoseconds: 200_000_000)
             }
             do {
-                return try await Self.perform(request: request)
+                return ProviderOutput(text: try await Self.perform(request: request), provider: name)
             } catch let error as TranslationError {
                 guard error == .network else { throw error }
                 lastError = error

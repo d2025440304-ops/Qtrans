@@ -121,7 +121,7 @@ struct FallbackProviderTests {
         let fallback = RecordingProvider(result: "fallback")
         let provider = FallbackProvider(primary: primary, fallbacks: [fallback])
         let result = try await provider.translate(text: "x", sourceLanguage: nil, targetLanguage: "en")
-        #expect(result == "primary")
+        #expect(result.text == "primary")
         #expect(fallback.callCount == 0)
     }
 
@@ -131,7 +131,7 @@ struct FallbackProviderTests {
         let fallback = RecordingProvider(result: "fallback")
         let provider = FallbackProvider(primary: primary, fallbacks: [fallback])
         let result = try await provider.translate(text: "x", sourceLanguage: nil, targetLanguage: "en")
-        #expect(result == "fallback")
+        #expect(result.text == "fallback")
     }
 
     @Test("全部失败抛主 Provider 错误")
@@ -163,14 +163,6 @@ struct FallbackProviderTests {
         }
     }
 
-    @Test("备用移动端点 URL 使用 mobile-gtx client")
-    func mobileURLUsesMobileClient() throws {
-        let url = try #require(GoogleMobileTranslateProvider.makeURL(
-            text: "hello", sourceLanguage: "en", targetLanguage: "zh-CN"
-        ))
-        #expect(url.query?.contains("client=mobile-gtx") == true)
-        #expect(url.query?.contains("tl=zh-CN") == true)
-    }
 }
 
 struct RaceProviderTests {
@@ -180,7 +172,20 @@ struct RaceProviderTests {
         let slow = MockProvider(result: "slow", delay: .milliseconds(200))
         let provider = RaceProvider([slow, fast])
         let result = try await provider.translate(text: "x", sourceLanguage: nil, targetLanguage: "en")
-        #expect(result == "fast")
+        #expect(result.text == "fast")
+    }
+
+    @Test("错峰启动：首选先返回时后续 Provider 不发起请求")
+    func hedgeSkipsLaterProviders() async throws {
+        let fast = ScriptedProvider(name: "fast", result: "fast")
+        let later = ScriptedProvider(name: "later", result: "later")
+        let provider = RaceProvider([fast, later], hedgeDelay: .milliseconds(300))
+
+        let result = try await provider.translate(text: "x", sourceLanguage: nil, targetLanguage: "en")
+
+        #expect(result.text == "fast")
+        #expect(result.provider == "fast")
+        #expect(later.callCount == 0)
     }
 
     @Test("部分失败时返回成功结果，不等待全部超时")
@@ -189,7 +194,7 @@ struct RaceProviderTests {
         let ok = MockProvider(result: "ok", delay: .milliseconds(30))
         let provider = RaceProvider([failing, ok])
         let result = try await provider.translate(text: "x", sourceLanguage: nil, targetLanguage: "en")
-        #expect(result == "ok")
+        #expect(result.text == "ok")
     }
 
     @Test("全部失败时抛错误")
@@ -290,10 +295,10 @@ private final class ScriptedProvider: TranslationProvider, @unchecked Sendable {
 
     var callCount: Int { lock.withLock { count } }
 
-    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> String {
+    func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> ProviderOutput {
         lock.withLock { count += 1 }
         if fails { throw TranslationError.network }
-        return result
+        return ProviderOutput(text: result, provider: name)
     }
 }
 
