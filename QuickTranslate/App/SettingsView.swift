@@ -10,6 +10,9 @@ struct SettingsView: View {
     @EnvironmentObject private var appContext: AppContext
     @AppStorage(AppSettings.defaultDirectionKey) private var defaultDirection: TranslationDirection = .auto
     @State private var accessibilityGranted = SelectionReader.isAccessibilityGranted
+    @State private var launchAtLogin = LoginItemManager.isEnabled
+    @State private var apiKey = ""
+    @State private var keyStatus: String?
 
     var body: some View {
         Form {
@@ -101,6 +104,41 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle("登录时启动", isOn: $launchAtLogin)
+                    .onChange(of: launchAtLogin) { _, enabled in
+                        Task.detached {
+                            await LoginItemManager.setEnabled(enabled)
+                        }
+                    }
+
+                LabeledContent("LDFY API Key（可选）") {
+                    HStack(spacing: 8) {
+                        SecureField("粘贴 API Key", text: $apiKey)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 220)
+                        Button("保存") { saveAPIKey() }
+                            .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        Button("清除") {
+                            KeychainStore.delete(.ldfyAPIKey)
+                            keyStatus = "已清除"
+                        }
+                    }
+                }
+
+                if let keyStatus {
+                    Text(keyStatus)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("启动与密钥")
+            } footer: {
+                Text("API Key 仅保存在系统 Keychain，用于可选的 LDFY 端点；不填写时使用免费的 Google / MyMemory 端点。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 privacyRow(
                     systemImage: "network",
                     title: "在线翻译服务",
@@ -120,6 +158,19 @@ struct SettingsView: View {
         .frame(minWidth: 460, idealWidth: 480, minHeight: 400, idealHeight: 460)
         .onAppear {
             accessibilityGranted = SelectionReader.isAccessibilityGranted
+            launchAtLogin = LoginItemManager.isEnabled
+        }
+    }
+
+    private func saveAPIKey() {
+        let trimmed = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        do {
+            try KeychainStore.save(trimmed, for: .ldfyAPIKey)
+            apiKey = ""
+            keyStatus = "已保存到 Keychain"
+        } catch {
+            keyStatus = "保存失败，请稍后重试"
         }
     }
 
