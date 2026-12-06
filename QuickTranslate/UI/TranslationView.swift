@@ -14,6 +14,7 @@ struct TranslationView: View {
     @State private var focusRequestID = 0
     @State private var isEditorFocused = false
     @State private var isDirectionHovered = false
+    @State private var isSettingsHovered = false
     @State private var isCloseHovered = false
     @State private var isClearHovered = false
     @State private var isCopyHovered = false
@@ -165,6 +166,7 @@ struct TranslationView: View {
         HStack(spacing: 10) {
             directionBadge
             Spacer(minLength: 16)
+            settingsButton
             closeButton
         }
         .padding(.horizontal, 18)
@@ -217,6 +219,29 @@ struct TranslationView: View {
                 Text(title)
             }
         }
+    }
+
+    private var settingsButton: some View {
+        Button {
+            SettingsWindow.open()
+        } label: {
+            Image(systemName: "gearshape")
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(isSettingsHovered ? .primary : .secondary)
+                .frame(width: 24, height: 24)
+                .background(
+                    PanelSurface.controlFill(colorScheme: colorScheme, hovered: isSettingsHovered),
+                    in: Circle()
+                )
+                .overlay(
+                    Circle().stroke(PanelSurface.border(colorScheme: colorScheme), lineWidth: 0.5)
+                )
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isSettingsHovered = $0 }
+        .help("设置（⌘,）")
+        .accessibilityLabel("打开设置")
     }
 
     private var closeButton: some View {
