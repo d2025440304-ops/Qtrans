@@ -6,7 +6,7 @@ import Testing
 /// Phase 1：全局热键与窗口管理器测试。
 ///
 /// 注意：测试 host 是 QuickTranslate.app，应用启动时会注册默认热键
-/// ⌃⌘M（AppDefaults.Hotkey），因此测试使用**独立的键位**（Cmd+Shift+J，kVK_ANSI_J）
+/// ⌃⌘M（HotkeyConfig.default），因此测试使用**独立的键位**（Cmd+Shift+J，kVK_ANSI_J）
 /// 避免与宿主 app 的热键冲突（`eventHotKeyExistsErr`）。
 @MainActor
 struct GlobalHotkeyManagerTests {

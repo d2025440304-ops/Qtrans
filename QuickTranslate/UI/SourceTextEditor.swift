@@ -6,6 +6,7 @@ import SwiftUI
 /// ↩ / ⌘↩ 立即翻译，⇧↩ / ⌥↩ 换行，Tab 切换焦点，⌘C 无选区时复制译文。
 struct SourceTextEditor: NSViewRepresentable {
     @Binding var text: String
+    let fontSize: CGFloat
     let focusRequestID: Int
     let onFocusChange: (Bool) -> Void
     let onSubmit: () -> Void
@@ -40,12 +41,12 @@ struct SourceTextEditor: NSViewRepresentable {
             coordinator?.handleFocusChange(focused)
         }
 
-        textView.font = .systemFont(ofSize: 15, weight: .regular)
+        textView.font = .systemFont(ofSize: fontSize, weight: .regular)
         textView.textColor = .labelColor
         textView.insertionPointColor = .controlAccentColor
         textView.defaultParagraphStyle = paragraphStyle
         textView.typingAttributes = [
-            .font: NSFont.systemFont(ofSize: 15, weight: .regular),
+            .font: NSFont.systemFont(ofSize: fontSize, weight: .regular),
             .foregroundColor: NSColor.labelColor,
             .paragraphStyle: paragraphStyle,
         ]
@@ -91,6 +92,13 @@ struct SourceTextEditor: NSViewRepresentable {
         textView.onSubmit = onSubmit
         textView.onCopyResult = onCopyResult
         textView.onCycleDirection = onCycleDirection
+
+        if textView.font?.pointSize != fontSize {
+            textView.font = .systemFont(ofSize: fontSize, weight: .regular)
+            var attributes = textView.typingAttributes
+            attributes[.font] = NSFont.systemFont(ofSize: fontSize, weight: .regular)
+            textView.typingAttributes = attributes
+        }
 
         if textView.string != text {
             textView.string = text

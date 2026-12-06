@@ -7,7 +7,7 @@ struct MenuBarView: View {
 
     var body: some View {
         if appContext.hotkeyError != nil {
-            Label("快捷键 \(AppDefaults.Hotkey.description) 冲突，正在重试…", systemImage: "exclamationmark.triangle.fill")
+            Label("快捷键 \(AppSettings().hotkey.description) 冲突，正在重试…", systemImage: "exclamationmark.triangle.fill")
             Divider()
         }
 
@@ -15,7 +15,6 @@ struct MenuBarView: View {
             Button("打开翻译窗口") {
                 appContext.windowManager.show()
             }
-            .keyboardShortcut("m", modifiers: [.control, .command])
         } else {
             Button("打开翻译窗口") {
                 appContext.windowManager.show()

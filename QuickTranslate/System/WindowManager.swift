@@ -57,7 +57,9 @@ final class WindowManager: NSObject {
         selectionTask?.cancel()
         // 必须在面板成为 key、NSApp 激活之前固定焦点元素：
         // 激活后系统焦点已转到本应用，再查就只剩面板自己。
-        let selectionTarget = SelectionReader.captureFocusedElement()
+        let selectionTarget = AppSettings().autoReadSelection
+            ? SelectionReader.captureFocusedElement()
+            : nil
         showRequestedAt = CFAbsoluteTimeGetCurrent()
         inputFocusRequestedAt = showRequestedAt
 

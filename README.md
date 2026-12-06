@@ -46,8 +46,9 @@
 
 **工程**
 - 🔑 **隐私优先**：API Key 存 Keychain；选中文本只进翻译流程，绝不写日志；无需账号
+- 🎛 **分页设置**：方向、输入防抖、文字大小、词典卡片、选中读取、粘贴即译、快捷键录制、登录启动与缓存管理；外观支持跟随系统 / 浅色 / 深色
 - 🔁 **单实例保护**、菜单栏常驻、随登录自启
-- ✅ **110 个单元测试**（Swift Testing），覆盖竞速熔断、缓存淘汰、Provider 解析、语言检测等核心逻辑
+- ✅ **117 个单元测试**（Swift Testing），覆盖竞速熔断、缓存淘汰、Provider 解析、语言检测等核心逻辑
 
 ## 🚀 快速开始
 
@@ -99,7 +100,7 @@ open QuickTranslate.xcodeproj
 xcodebuild test -scheme QuickTranslate -destination 'platform=macOS,arch=arm64'
 ```
 
-110 个测试 / 23 个套件，约 1 秒跑完。
+117 个测试 / 24 个套件，约 1 秒跑完。
 
 ## 🗺 路线图
 

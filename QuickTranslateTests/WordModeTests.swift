@@ -140,7 +140,7 @@ struct WordDictionaryTests {
         let vm = TranslationViewModel(service: service, dictionaryService: dictionary, debounce: .milliseconds(5))
 
         vm.inputText = "concurrency"
-        try await Task.sleep(for: .milliseconds(150))
+        try await waitUntil { vm.dictionary == entry }
 
         #expect(vm.resultText == "并发")
         #expect(vm.dictionary == entry)

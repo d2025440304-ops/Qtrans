@@ -21,7 +21,8 @@ struct GoogleTranslateProvider: TranslationProvider {
 
     func translate(text: String, sourceLanguage: String?, targetLanguage: String) async throws -> ProviderOutput {
         // 单词模式一次请求同时取回译文与词典，避免额外的词典请求。
-        let includeDictionary = DictionaryService.isWordLike(text)
+        // 设置关闭词典卡片时不再请求 bd/rm，节省流量。
+        let includeDictionary = AppSettings().showDictionary && DictionaryService.isWordLike(text)
         guard let url = Self.makeURL(
             text: text,
             sourceLanguage: sourceLanguage,

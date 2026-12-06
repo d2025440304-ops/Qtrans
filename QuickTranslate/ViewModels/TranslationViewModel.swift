@@ -34,7 +34,8 @@ final class TranslationViewModel: ObservableObject {
 
     private let service: TranslationService
     private let dictionaryService: DictionaryService
-    private let debounce: Duration
+    /// 测试注入的固定防抖；nil 时读取设置中的档位（改动即时生效）。
+    private let debounceOverride: Duration?
     private var task: Task<Void, Never>?
     /// 词典增强任务。独立于主翻译任务：失败/取消不影响译文展示。
     private var dictionaryTask: Task<Void, Never>?
@@ -48,10 +49,10 @@ final class TranslationViewModel: ObservableObject {
 
     init(service: TranslationService = TranslationService(),
          dictionaryService: DictionaryService = DictionaryService(),
-         debounce: Duration = .milliseconds(250)) {
+         debounce: Duration? = nil) {
         self.service = service
         self.dictionaryService = dictionaryService
-        self.debounce = debounce
+        self.debounceOverride = debounce
     }
 
     /// 取消当前进行中的请求。
@@ -181,7 +182,9 @@ final class TranslationViewModel: ObservableObject {
         }
 
         let service = service
-        let debounce = skipDebounce ? Duration.seconds(0) : debounce
+        let debounce: Duration = skipDebounce
+            ? .zero
+            : (debounceOverride ?? AppSettings().debounce.duration)
         let targetOverride = targetLanguageOverride
         let generation = generation
         isLoading = true
@@ -243,7 +246,8 @@ final class TranslationViewModel: ObservableObject {
     /// 单词渐进增强（PRODUCT.md 场景 C）：译文上屏后异步补充词典卡片。
     /// 仅单词触发；失败静默（增强信息不干扰主流程）；新输入到来即取消。
     private func scheduleEnrichment(text: String, source: String, target: String, generation: Int) {
-        guard DictionaryService.isWordLike(text) else { return }
+        guard AppSettings().showDictionary,
+              DictionaryService.isWordLike(text) else { return }
         let service = dictionaryService
         dictionaryTask = Task.detached { [weak self] in
             let entry = try? await service.lookup(text, source, target)

@@ -26,12 +26,22 @@ struct TranslationView: View {
     private var sourcePaneFraction: Double = PaneLayout.defaultSourceFraction
     @AppStorage(PaneLayout.translationFractionKey)
     private var translationPaneFraction: Double = PaneLayout.defaultTranslationFraction
+    @AppStorage(AppSettings.textSizeKey)
+    private var textSizeRaw: String = TranslationTextSize.standard.rawValue
+    @AppStorage(AppSettings.showKeyboardHintsKey)
+    private var showKeyboardHints = true
+    @AppStorage(AppSettings.showDictionaryKey)
+    private var showDictionary = true
 
     /// 粘贴检测：面板显示时记录的剪贴板 changeCount 基线。
     /// 输入文本突变且剪贴板变化 -> 视为粘贴，跳过 debounce 立即翻译。
     @State private var pasteboardBaseline: Int = 0
 
     private let onClose: () -> Void
+
+    private var textSize: TranslationTextSize {
+        TranslationTextSize(rawValue: textSizeRaw) ?? .standard
+    }
 
     /// 四角缩放手柄命中区尺寸：严格落于外边距内，不遮挡顶栏按钮。
     private static let resizeHandleSize: CGFloat = 16
@@ -51,10 +61,12 @@ struct TranslationView: View {
                 .padding(.horizontal, 18)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-            keyboardHintBar
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-                .padding(.bottom, 12)
+            if showKeyboardHints {
+                keyboardHintBar
+                    .padding(.horizontal, 18)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
+            }
         }
         .frame(minWidth: 440, minHeight: 360, alignment: .topLeading)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Self.outerCornerRadius))
@@ -132,7 +144,8 @@ struct TranslationView: View {
         // 粘贴跳过 debounce：剪贴板新内容 + 输入文本较基线突变（>20 字符）
         // 视为粘贴，立即翻译而非再等 250ms（P2 性能优化）。
         .onChange(of: viewModel.inputText) { oldText, newText in
-            guard pasteboardBaseline > 0,
+            guard AppSettings().pasteInstantTranslate,
+                  pasteboardBaseline > 0,
                   NSPasteboard.general.changeCount != pasteboardBaseline,
                   abs(newText.count - oldText.count) > 20 else { return }
             pasteboardBaseline = NSPasteboard.general.changeCount
@@ -232,7 +245,8 @@ struct TranslationView: View {
     /// 内容区纵向分栏：原文、译文、词典各自独立滚动，分隔条支持全局坐标平滑拖拽并记忆比例。
     private var splitContent: some View {
         GeometryReader { proxy in
-            let hasDictionary = viewModel.dictionary.map { !$0.isEmpty } ?? false
+            let hasDictionary = showDictionary
+                && (viewModel.dictionary.map { !$0.isEmpty } ?? false)
             let dividerCount = hasDictionary ? 2 : 1
             let usableHeight = max(
                 proxy.size.height - PaneLayout.dividerHeight * CGFloat(dividerCount),
@@ -309,6 +323,7 @@ struct TranslationView: View {
             ZStack(alignment: .topLeading) {
                 SourceTextEditor(
                     text: $viewModel.inputText,
+                    fontSize: textSize.inputFontSize,
                     focusRequestID: focusRequestID,
                     onFocusChange: { focused in
                         isEditorFocused = focused
@@ -327,7 +342,7 @@ struct TranslationView: View {
 
                 if viewModel.inputText.isEmpty {
                     Text("输入或粘贴要翻译的文本…")
-                        .font(.system(size: 15, weight: .regular))
+                        .font(.system(size: textSize.inputFontSize, weight: .regular))
                         .foregroundStyle(.tertiary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
@@ -417,7 +432,7 @@ struct TranslationView: View {
             errorStateView(error)
         } else if viewModel.resultText.isEmpty {
             Text("翻译结果将显示在这里")
-                .font(.system(size: 15, weight: .regular))
+                .font(.system(size: textSize.outputFontSize - 1, weight: .regular))
                 .foregroundStyle(.tertiary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
@@ -425,7 +440,7 @@ struct TranslationView: View {
         } else {
             ScrollView {
                 Text(viewModel.resultText)
-                    .font(.system(size: 16, weight: .regular))
+                    .font(.system(size: textSize.outputFontSize, weight: .regular))
                     .lineSpacing(5)
                     .foregroundStyle(.primary)
                     .opacity(viewModel.isLoading ? 0.45 : 1.0)

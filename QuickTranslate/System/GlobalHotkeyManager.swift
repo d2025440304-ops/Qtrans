@@ -33,15 +33,21 @@ final class GlobalHotkeyManager {
         }
     }
 
+    /// 新热键注册期间旧热键仍在生效，用独立 ID 避免互相覆盖。
+    private static var nextID: UInt32 = 1
+
     private let resources = CarbonResources()
     private let keyCode: UInt32
     private let modifiers: UInt32
     private let onTrigger: () -> Void
+    private let hotKeyID: UInt32
 
     init(keyCode: UInt32, modifiers: UInt32, onTrigger: @escaping () -> Void) {
         self.keyCode = keyCode
         self.modifiers = modifiers
         self.onTrigger = onTrigger
+        self.hotKeyID = Self.nextID
+        Self.nextID &+= 1
     }
 
     deinit {
@@ -52,7 +58,7 @@ final class GlobalHotkeyManager {
     func register() throws {
         unregister()
 
-        let hotKeyID = EventHotKeyID(signature: hotKeySignature, id: 1)
+        let hotKeyID = EventHotKeyID(signature: hotKeySignature, id: self.hotKeyID)
         let status = RegisterEventHotKey(
             keyCode, modifiers, hotKeyID,
             GetApplicationEventTarget(), 0, &resources.hotKeyRef
@@ -72,7 +78,8 @@ final class GlobalHotkeyManager {
             GetEventParameter(event, EventParamName(kEventParamDirectObject),
                               EventParamType(typeEventHotKeyID), nil,
                               MemoryLayout<EventHotKeyID>.size, nil, &hotKeyID)
-            guard hotKeyID.signature == hotKeySignature else {
+            guard hotKeyID.signature == hotKeySignature,
+                  hotKeyID.id == manager.hotKeyID else {
                 return OSStatus(eventNotHandledErr)
             }
             // Carbon 事件在主线程事件循环派发，直接回主隔离上下文调用。

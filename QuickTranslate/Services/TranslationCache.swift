@@ -26,6 +26,19 @@ final class TranslationCache: @unchecked Sendable {
         return "\(provider)|\(sourceLanguage ?? "auto")|\(targetLanguage)|\(textHash)"
     }
 
+    /// 当前缓存条目数。
+    var count: Int {
+        lock.withLock { storage.count }
+    }
+
+    /// 清空全部缓存。
+    func clear() {
+        lock.withLock {
+            storage.removeAll()
+            order.removeAll()
+        }
+    }
+
     /// 查询缓存；未命中返回 nil。
     func get(_ key: String) -> String? {
         lock.withLock { storage[key] }

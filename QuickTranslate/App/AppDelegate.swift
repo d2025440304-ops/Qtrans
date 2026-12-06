@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let appContext = AppContext()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // 先应用外观设置，避免设置窗口/面板在启动瞬间闪回系统外观。
+        AppSettings().appearance.apply()
         // 单实例接管只发生在生产实例之间：测试宿主与 DerivedData 开发
         // 实例不接管任何实例（否则并发测试/CI 会互相杀掉对方的测试宿主，
         // runner 报 "exited with code 0 before finishing running tests"；

@@ -135,6 +135,14 @@ struct TranslationQualityEvalTests {
 
     /// 语料与测试源码同仓库：从 #filePath 推导仓库根（QuickTranslateTests/..）。
     static func loadFixture() throws -> QualityFixture {
+        // 优先读测试 bundle 内的副本：仓库位于 iCloud 时，直接读 Documents
+        // 会触发按需下载，测试可能挂起数分钟。
+        if let url = Bundle(for: FixtureBundleToken.self)
+            .url(forResource: "translation_cases", withExtension: "json") {
+            let data = try Data(contentsOf: url)
+            return try JSONDecoder().decode(QualityFixture.self, from: data)
+        }
+        // 回退：非 bundle 场景（例如直接脚本读取仓库文件）。
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()   // QuickTranslateTests/
             .deletingLastPathComponent()   // 仓库根
@@ -216,6 +224,9 @@ struct TranslationQualityEvalTests {
         return formatter.string(from: Date())
     }
 }
+
+/// 用于定位测试 bundle 的锚点类型。
+private final class FixtureBundleToken {}
 
 /// 语料文件本身的 schema 健全性（进常规测试循环，不联网）。
 /// 防止手工编辑语料后结构漂移导致评估 runner 失真。

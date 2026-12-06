@@ -79,6 +79,16 @@ struct TranslationService: Sendable {
         )
     }
 
+    /// 缓存条目数（设置页展示）。
+    var cacheEntryCount: Int {
+        cache.count
+    }
+
+    /// 清空翻译缓存。
+    func clearCache() {
+        cache.clear()
+    }
+
     /// 自动选择目标语言：英文输入翻译成中文，其余（含中文）翻译成英文。
     static func autoTarget(for source: String?) -> String {
         source == "en" ? "zh-CN" : "en"
