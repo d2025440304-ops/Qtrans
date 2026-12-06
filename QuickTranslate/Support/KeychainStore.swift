@@ -3,11 +3,9 @@ import Security
 
 /// Keychain 读写：用于持久化外部服务密钥。
 ///
-/// 弹窗策略：开发阶段应用为 adhoc 签名，每次重新编译签名都会变化，
-/// 若条目 ACL 绑定创建者签名，则每次构建后首次读取都会要求输入密码。
-/// 因此新建条目时设置「允许所有应用访问」（信任列表为空 + 无密码提示），
-/// 换取免弹窗体验；条目本身仍加密存储于登录钥匙串。
-/// 拿到 Developer ID 正式签名后可收紧回 `kSecAttrAccessible` 默认策略。
+/// 读取结果在进程内缓存：翻译请求每次都会查询密钥，重复调用 Keychain
+/// 既增加延迟，也会在开发签名变化后反复触发系统密码框。
+/// 缓存不落盘，`save` / `delete` 会同步更新。
 enum KeychainStore {
     enum Key: String {
         case ldfyAPIKey = "ldfy-api-key"
@@ -15,6 +13,7 @@ enum KeychainStore {
 
     private static let service = "com.dai.quicktranslate"
     private static let account = "default"
+    private static let cache = SecretCache()
 
     static func save(_ value: String, for key: Key) throws {
         let data = Data(value.utf8)
@@ -30,19 +29,20 @@ enum KeychainStore {
         if status == errSecItemNotFound {
             var create = query
             create[kSecValueData as String] = data
-            // 开发阶段免弹窗：条目允许所有应用读取（adhoc 签名每次构建都变，
-            // 绑定签名的 ACL 会导致每次重新编译后首次翻译都要求输密码）。
-            if let access = Self.trustAllAccess(label: key.rawValue) {
-                create[kSecAttrAccess as String] = access
-            }
             let addStatus = SecItemAdd(create as CFDictionary, nil)
             guard addStatus == errSecSuccess else { throw KeychainError.osStatus(addStatus) }
+            cache.store(value, for: key)
             return
         }
         guard status == errSecSuccess else { throw KeychainError.osStatus(status) }
+        cache.store(value, for: key)
     }
 
     static func load(_ key: Key) throws -> String? {
+        if let cached = cache.value(for: key) {
+            return cached
+        }
+
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -59,11 +59,13 @@ enum KeychainStore {
         guard let data = item as? Data, let value = String(data: data, encoding: .utf8) else {
             return nil
         }
+        cache.store(value, for: key)
         return value
     }
 
-    /// 删除条目（若存在）。用于一次性迁移旧 ACL 条目。
+    /// 删除条目（若存在）。
     static func delete(_ key: Key) {
+        cache.remove(key)
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -71,15 +73,23 @@ enum KeychainStore {
         ]
         SecItemDelete(query as CFDictionary)
     }
+}
 
-    /// 「允许所有应用」的访问控制：空信任列表 = 任何应用可读，
-    /// 无 secret requirement = 不弹密码框。
-    /// 失败返回 nil（退回默认 ACL，仅损失免弹窗，不影响功能）。
-    private static func trustAllAccess(label: String) -> SecAccess? {
-        var access: SecAccess?
-        let status = SecAccessCreate(label as CFString, nil, &access)
-        guard status == errSecSuccess else { return nil }
-        return access
+/// 密钥内存缓存：Keychain API 是线程安全的，缓存同样需要锁保护。
+private final class SecretCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [KeychainStore.Key: String] = [:]
+
+    func value(for key: KeychainStore.Key) -> String? {
+        lock.withLock { values[key] }
+    }
+
+    func store(_ value: String, for key: KeychainStore.Key) {
+        lock.withLock { values[key] = value }
+    }
+
+    func remove(_ key: KeychainStore.Key) {
+        _ = lock.withLock { values.removeValue(forKey: key) }
     }
 }
 
