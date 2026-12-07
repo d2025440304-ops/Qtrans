@@ -52,9 +52,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// 是否为测试宿主：XCTest 运行器会向宿主进程注入该环境变量。
+    /// 判定统一由 `RunEnvironment` 提供，与日志隔离共用同一条件。
     /// 参数化便于单测注入。
     nonisolated static func isTestHost(environment: [String: String]) -> Bool {
-        environment["XCTestConfigurationFilePath"] != nil
+        RunEnvironment.isTestHost(environment: environment)
     }
 
     /// 是否为 Xcode 构建产物（DerivedData）中的开发/测试实例。
