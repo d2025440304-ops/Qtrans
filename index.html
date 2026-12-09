@@ -300,12 +300,13 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (min-width: 640px) and (max-width: 1023px) { #engine .frame { --ratio: 70%; } }
 @media (min-width: 640px) and (max-width: 1023px) and (min-aspect-ratio: 3/4) { #engine .frame { --ratio: 52%; } }
 @media (max-width: 639px) {
-  #engine .frame { --ratio: 100%; }
+  #engine .frame { --ratio: 92%; }
   /* the race's own sentence stays on a phone: first answer wins, the rest are cancelled */
   #engine .t-lead .only-desk { display: inline; }
   #engine .wrap > .grid { row-gap: var(--s-4); }
   #engine .frame { margin-top: var(--s-5) !important; }
-  #engine .frame > .dg, #engine .wrap > .grid .link { display: none; }
+  /* 手机端图表本体藏起，由下方静态列表承载同一竞速信息（列表的脉冲动画见 race-pulse） */
+  #engine .frame { display: none; }
   /* the race as a list: the four endpoints side by side do not fit a phone's width */
   .race { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 10px 14px; font-family: var(--font-text); color: var(--ink); font-size: 13px; line-height: 1.25; }
   .race__step, .race__lanes span { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 28px; padding: 0 10px; border-radius: 10px; background: #fff;
@@ -314,6 +315,31 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .race__step span, .race__lanes i { font-style: normal; font-size: 12px; color: var(--muted); }
   .race__core { justify-self: center; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--ink); color: var(--p-inv-ink); font-weight: 500; }
   .race__lanes { display: grid; gap: 5px; }
+  /* 竞速列表脉冲：与桌面图表同一时序（3.2s 一圈，原文→竞速→四条 lane→译文依次亮起），暂停钮由页尾脚本挂入 race-wrap */
+  .race-wrap { position: relative; }
+  .race__step, .race__core, .race__lanes span {
+    --race-rest: inset 0 0 0 1px color-mix(in oklab, var(--ink) 11%, transparent), 0 1px 2px rgb(0 0 0 / .05), 0 8px 18px -12px rgb(0 0 0 / .22);
+    --race-lit: inset 0 0 0 1.5px var(--p-accent), 0 0 0 3px color-mix(in oklab, var(--p-accent) 28%, transparent), 0 8px 18px -12px rgb(0 0 0 / .22);
+    animation: race-pulse 3.2s linear infinite;
+    animation-delay: var(--d, 0s);
+  }
+  .race__core {
+    --d: -0.35s;
+    --race-rest: 0 10px 22px -12px rgb(38 37 30 / .55);
+    --race-lit: 0 0 0 3px color-mix(in oklab, var(--p-accent) 45%, transparent), 0 10px 22px -12px rgb(38 37 30 / .55);
+  }
+  .race > li:nth-of-type(1) { --d: 0s; }
+  .race__lanes span:nth-child(1) { --d: -0.7s; }
+  .race__lanes span:nth-child(2) { --d: -1.05s; }
+  .race__lanes span:nth-child(3) { --d: -1.4s; }
+  .race__lanes span:nth-child(4) { --d: -1.75s; }
+  .race > li:last-of-type { --d: -2.1s; }
+@keyframes race-pulse {
+  0%, 100% { box-shadow: var(--race-rest); }
+  5% { box-shadow: var(--race-lit); }
+  16% { box-shadow: var(--race-lit); }
+  28% { box-shadow: var(--race-rest); }
+}
   .facts { margin-top: var(--s-5); row-gap: var(--s-2); }
   .facts li { border-top: 0; padding-top: 0; }
 }
@@ -457,11 +483,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   #features .panel { flex: none; min-height: 0; }
   #features .panel .stage { position: relative; inset: auto; height: auto; }
   #features .stage--fade-b { -webkit-mask: none; mask: none; }
-  #features .stage > * { position: relative; top: auto; left: auto; right: auto; margin: 10px 16px 12px; }
+  #features .stage > :is(.at-corner, .at-rise, .at-right) { position: relative; top: auto; left: auto; right: auto; margin: 10px 16px 12px; }
   #features .stage > .at-right { display: flex; justify-content: flex-end; }
 
-  /* scenarios / engine / build 的框：ratio 占位清零，stage 与片段回流 */
-  #scenarios .frame, #engine .frame, #build .frame { --ratio: 0px; }
+  /* scenarios / build 的框：ratio 占位清零，stage 与片段回流（engine 图表是绝对填满 frame 的，保留比例高） */
+  #scenarios .frame, #build .frame { --ratio: 0px; }
   #scenarios .frame--fill { flex: none; height: auto; }
   #scenarios .frame > .stage, #build .frame > .stage { position: relative; inset: auto; flex: 1 1 auto; }
   #scenarios .stage > .at-corner, #build .stage > .at-rise { position: relative; top: auto; left: auto; right: auto; margin: 16px; }
@@ -735,17 +761,19 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
       <div class="frame" style="margin-top:var(--s-7)">
         <div class="dg" data-diagram='{"layout":"lanes","alt":"原文经过竞速，同时发往 ldfy、Google、Google Mobile 和 MyMemory，先返回的结果成为译文。","input":{"label":"原文","icon":"ui:file-text","sub":"语言已检测","kindCompact":"pill"},"core":{"label":"竞速","icon":"ui:zap"},"lanes":[{"label":"ldfy","icon":"ui:key-round","meta":"Keychain","kindCompact":"pill"},{"label":"Google","icon":"ui:globe","meta":"免 Key","kindCompact":"pill"},{"label":"Google Mobile","icon":"ui:smartphone","meta":"免 Key","kindCompact":"pill"},{"label":"MyMemory","icon":"ui:cloud","meta":"每日配额","kindCompact":"pill"}],"output":{"label":"译文","icon":"ui:check","done":true,"kindCompact":"pill"}}'></div>
       </div>
-      <ol class="race only-phone ui" role="img" aria-label="原文经过竞速，同时发往 ldfy、Google、Google Mobile 和 MyMemory，先返回的结果成为译文。">
-        <li class="race__step"><b>原文</b><span>语言已检测</span></li>
-        <li class="race__core">竞速</li>
-        <li class="race__lanes">
-          <span><b>ldfy</b><i>Keychain</i></span>
-          <span><b>Google</b><i>免 Key</i></span>
-          <span><b>Google Mobile</b><i>免 Key</i></span>
-          <span><b>MyMemory</b><i>每日配额</i></span>
-        </li>
-        <li class="race__step"><b>译文</b><span>先返回的胜出</span></li>
-      </ol>
+      <div class="race-wrap">
+        <ol class="race only-phone ui" role="img" aria-label="原文经过竞速，同时发往 ldfy、Google、Google Mobile 和 MyMemory，先返回的结果成为译文。">
+          <li class="race__step"><b>原文</b><span>语言已检测</span></li>
+          <li class="race__core">竞速</li>
+          <li class="race__lanes">
+            <span><b>ldfy</b><i>Keychain</i></span>
+            <span><b>Google</b><i>免 Key</i></span>
+            <span><b>Google Mobile</b><i>免 Key</i></span>
+            <span><b>MyMemory</b><i>每日配额</i></span>
+          </li>
+          <li class="race__step"><b>译文</b><span>先返回的胜出</span></li>
+        </ol>
+      </div>
       <ul class="grid facts">
         <li class="span-4">失败的端点冷却 60 秒，期间不再参与竞速。</li>
         <li class="span-4">冷却期满自动重新试探，切换网络或 VPN 不用重启。</li>
@@ -984,6 +1012,56 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="assets/diagrams/mount.js"></script>
+<script type="module">
+/* 手机端同步桌面打字循环：kit 在 <640px 给所有 fragment 打 still（省电默认）且异步挂载，
+   本页按业主选择等它挂载完成后仅重启「边输入边翻译」片段为循环（走公开 API ui.start）；
+   reduced-motion 时保持静止，与 kit 的 still 规则一致。 */
+import ui from "./assets/ui/ui.js";
+if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const el = document.querySelector('[data-ui="qt-type"]');
+  if (el) {
+    const restart = () => {
+      el.removeAttribute("data-ui-still");
+      el.__ui?.destroy?.();
+      delete el.__ui; /* start() 见到旧控制器会直接返回，必须清掉引用才会重新初始化 */
+      ui.start(el);
+    };
+    if (el.__ui) restart();
+    else {
+      const timer = setInterval(() => {
+        if (el.__ui) { clearInterval(timer); restart(); }
+      }, 50);
+      setTimeout(() => clearInterval(timer), 5000);
+    }
+  }
+}
+</script>
+<script>
+/* 竞速列表的暂停按钮（kit 规则：持续运动的面板要有暂停控制；桌面图表自带暂停钮，手机列表同样挂一个）。
+   仅手机宽度且未开启减动效时挂入；reduced-motion 时列表动画由 CSS 自动静止，也不需要按钮。 */
+(() => {
+  const wrap = document.querySelector('.race-wrap');
+  if (!wrap) return;
+  if (!matchMedia('(max-width: 639px)').matches) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'loop-pause';
+  btn.setAttribute('aria-pressed', 'false');
+  btn.setAttribute('aria-label', '暂停动画');
+  const pauseSvg = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 2.5h2.5v9H3.5zM8 2.5h2.5v9H8z"/></svg>';
+  const playSvg = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5v9l7.5-4.5z"/></svg>';
+  btn.innerHTML = pauseSvg;
+  btn.addEventListener('click', () => {
+    const paused = wrap.classList.toggle('is-ui-paused');
+    btn.classList.toggle('is-paused', paused);
+    btn.setAttribute('aria-pressed', String(paused));
+    btn.setAttribute('aria-label', paused ? '播放动画' : '暂停动画');
+    btn.innerHTML = paused ? playSvg : pauseSvg;
+  });
+  wrap.appendChild(btn);
+})();
+</script>
 <script>
 /* the nav marks the link of the section on screen */
 (() => {
