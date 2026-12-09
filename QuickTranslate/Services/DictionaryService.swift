@@ -1,3 +1,4 @@
+import CoreServices
 import Foundation
 
 /// 单词词典服务（PRODUCT.md 场景 C）。
@@ -50,10 +51,142 @@ struct DictionaryService: Sendable {
         } catch {
             return nil
         }
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+        let parsed: DictionaryEntry? = {
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                return nil
+            }
+            return try? parse(data: data)
+        }()
+        return enrichWithSystemDictionary(word: word, entry: parsed)
+    }
+
+    /// 英文单词优先使用 macOS 内置系统词典的标准 IPA 音标（0ms 本地离线），
+    /// 避免 gtx 返回美式拼读转写（如 `ik'sepSH(ə)nəl`）；当在线端点缺少词性释义时，
+    /// 自动回落到系统牛津英汉词典的中文词性释义。非英文或系统词典无条目时保留原值。
+    static func enrichWithSystemDictionary(word: String, entry: DictionaryEntry?) -> DictionaryEntry? {
+        let sys = systemEntry(for: word)
+        guard let entry else { return sys }
+        guard let sys else { return entry }
+        let phonetic = sys.phonetic ?? entry.phonetic
+        let senses = entry.senses.isEmpty ? sys.senses : entry.senses
+        guard !senses.isEmpty || phonetic != nil else { return nil }
+        return DictionaryEntry(phonetic: phonetic, senses: senses)
+    }
+
+    /// 从 macOS `DCSCopyTextDefinition` 提取标准英文 IPA 音标与中文词性释义。
+    static func systemEntry(for word: String) -> DictionaryEntry? {
+        let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              trimmed.allSatisfy({ $0.isASCII && ($0.isLetter || $0 == "-" || $0 == "'") }) else {
             return nil
         }
-        return try? parse(data: data)
+        let cfWord = trimmed as CFString
+        guard let raw = DCSCopyTextDefinition(nil, cfWord, CFRangeMake(0, trimmed.utf16.count))?
+            .takeRetainedValue() as String? else {
+            return nil
+        }
+        return extractSystemEntry(from: raw)
+    }
+
+    /// 兼容旧调用：仅提取标准 IPA。
+    static func systemIPA(for word: String) -> String? {
+        systemEntry(for: word)?.phonetic
+    }
+
+    /// 解析系统词典条目的 `| IPA |` 与词性中文释义（`static` 便于无环境依赖的单元测试）。
+    static func extractSystemEntry(from definition: String) -> DictionaryEntry? {
+        let phonetic = extractIPA(fromSystemDefinition: definition)
+        let senses = extractChineseSenses(fromSystemDefinition: definition)
+        guard phonetic != nil || !senses.isEmpty else { return nil }
+        return DictionaryEntry(phonetic: phonetic, senses: senses)
+    }
+
+    /// 提取牛津英汉词典中的主词性与中文释义（剔除拼音、例句 `▸`、搭配 `‹...›`）。
+    static func extractChineseSenses(fromSystemDefinition definition: String) -> [DictionaryEntry.Sense] {
+        let parts = definition.split(separator: "|", maxSplits: 3, omittingEmptySubsequences: false)
+        guard parts.count >= 3 else { return [] }
+        let body = String(parts[2]).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return [] }
+
+        let posTags = [
+            "adjective", "noun", "verb", "adverb",
+            "preposition", "conjunction", "pronoun", "interjection",
+        ]
+        var detectedPOS: String?
+        var rest = body
+        for tag in posTags {
+            if body.hasPrefix(tag + " ") {
+                detectedPOS = localized(tag)
+                rest = String(body.dropFirst(tag.count)).trimmingCharacters(in: .whitespaces)
+                break
+            }
+        }
+        guard let pos = detectedPOS else { return [] }
+
+        // 截掉例句（▸ 及之后内容）
+        let beforeExamples = rest.split(separator: "▸", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? rest
+
+        // 提取连续中文词条（含常见中文标点外仅保留汉字），去重并保留前 5 个
+        var meanings: [String] = []
+        var seen: Set<String> = []
+        var current = ""
+        for scalar in beforeExamples.unicodeScalars {
+            if scalar.properties.isIdeographic {
+                current.unicodeScalars.append(scalar)
+            } else if !current.isEmpty {
+                if current.count >= 1, !seen.contains(current) {
+                    seen.insert(current)
+                    meanings.append(current)
+                    if meanings.count >= 5 { break }
+                }
+                current = ""
+            }
+        }
+        if !current.isEmpty, meanings.count < 5, !seen.contains(current) {
+            meanings.append(current)
+        }
+        guard !meanings.isEmpty else { return [] }
+        return [DictionaryEntry.Sense(partOfSpeech: pos, meanings: meanings)]
+    }
+
+    /// 解析系统词典首行 `| ... |` 音标区（`static` 便于无环境依赖的单元测试）。
+    static func extractIPA(fromSystemDefinition definition: String) -> String? {
+        let parts = definition.split(separator: "|", maxSplits: 3, omittingEmptySubsequences: false)
+        guard parts.count >= 3 else { return nil }
+        let block = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !block.isEmpty else { return nil }
+
+        let segments = block
+            .split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+        func clean(_ candidate: String) -> String? {
+            var s = candidate
+            for prefix in ["AmE ", "BrE ", "US ", "UK "] {
+                if s.hasPrefix(prefix) {
+                    s = String(s.dropFirst(prefix.count))
+                }
+            }
+            // 移除可选音节括号，得到简洁标准 IPA（如 ɪkˈsɛpʃ(ə)nəl -> ɪkˈsɛpʃənəl）
+            s = s.replacingOccurrences(of: "(", with: "")
+                .replacingOccurrences(of: ")", with: "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !s.isEmpty, s.count <= 48 else { return nil }
+            return s
+        }
+
+        if let ame = segments.first(where: { $0.hasPrefix("AmE ") || $0.hasPrefix("US ") }),
+           let ipa = clean(ame) {
+            return ipa
+        }
+        if let bre = segments.first(where: { $0.hasPrefix("BrE ") || $0.hasPrefix("UK ") }),
+           let ipa = clean(bre) {
+            return ipa
+        }
+        if let first = segments.first, let ipa = clean(first) {
+            return ipa
+        }
+        return nil
     }
 
     /// 构造词典查询 URL。`static` 便于单测（不依赖网络）。

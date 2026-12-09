@@ -112,8 +112,16 @@ final class WindowManager: NSObject {
 
     // MARK: - Private
 
+    private static let savedWidthKey = "translationPanel.width"
+    private static let savedHeightKey = "translationPanel.height"
+    private static let defaultPanelSize = NSSize(width: 468, height: 368)
+
     private func createPanel() -> TranslationPanel {
-        let panel = TranslationPanel(contentRect: NSRect(x: 0, y: 0, width: 640, height: 480))
+        let savedW = UserDefaults.standard.double(forKey: Self.savedWidthKey)
+        let savedH = UserDefaults.standard.double(forKey: Self.savedHeightKey)
+        let initialWidth = savedW >= 440 && savedW <= 1400 ? savedW : Double(Self.defaultPanelSize.width)
+        let initialHeight = savedH >= 360 && savedH <= 1200 ? savedH : Double(Self.defaultPanelSize.height)
+        let panel = TranslationPanel(contentRect: NSRect(x: 0, y: 0, width: initialWidth, height: initialHeight))
         panel.contentView = NSHostingView(
             rootView: TranslationView(
                 viewModel: TranslationViewModel(
@@ -147,8 +155,8 @@ final class WindowManager: NSObject {
         let visible = screen.visibleFrame
         let size = panel.frame.size
         let x = visible.midX - size.width / 2
-        // 屏幕水平居中，垂直方向位于中部偏上。
-        let y = visible.midY + size.height * 0.4
+        // 屏幕水平居中，垂直方向位于视觉中心（避免紧贴顶部菜单栏）。
+        let y = visible.midY - size.height / 2 + 12
         panel.setFrameOrigin(NSPoint(x: x, y: y))
     }
 
@@ -160,6 +168,15 @@ final class WindowManager: NSObject {
 }
 
 extension WindowManager: NSWindowDelegate {
+    func windowDidResize(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow,
+              window === panel else { return }
+        let size = window.frame.size
+        guard size.width >= 440, size.height >= 360 else { return }
+        UserDefaults.standard.set(Double(size.width), forKey: Self.savedWidthKey)
+        UserDefaults.standard.set(Double(size.height), forKey: Self.savedHeightKey)
+    }
+
     func windowDidBecomeKey(_ notification: Notification) {
         let now = CFAbsoluteTimeGetCurrent()
         let elapsedMs = (now - inputFocusRequestedAt) * 1000

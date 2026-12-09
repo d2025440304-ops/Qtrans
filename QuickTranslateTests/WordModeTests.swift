@@ -126,6 +126,17 @@ struct WordDictionaryTests {
         }
     }
 
+    @Test("系统词典音标与释义提取：优先 AmE 标准 IPA 并提取中文词性释义")
+    func extractsStandardIPAFromSystemDefinition() throws {
+        let def = "remarkable | BrE rɪˈmɑːkəbl, AmE rəˈmɑrkəb(ə)l | adjective 出色的 chūsè de ‹performer›; 非凡的 fēifán de ‹achievement›; 引人注目的 yǐn rén zhùmù de ‹event›▸ example"
+        let entry = try #require(DictionaryService.extractSystemEntry(from: def))
+        #expect(entry.phonetic == "rəˈmɑrkəbəl")
+        #expect(entry.senses.count == 1)
+        #expect(entry.senses[0].partOfSpeech == "形容词")
+        #expect(entry.senses[0].meanings == ["出色的", "非凡的", "引人注目的"])
+        #expect(DictionaryService.extractIPA(fromSystemDefinition: "no pipes here") == nil)
+    }
+
     // MARK: - ViewModel 渐进增强
 
     @Test("单词输入：译文上屏后词典卡片异步补齐")

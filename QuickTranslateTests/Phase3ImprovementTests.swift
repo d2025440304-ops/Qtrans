@@ -112,6 +112,15 @@ struct SlangExpanderEdgeTests {
     func uppercaseExpansion() {
         #expect(expander.expand("LOL") == "laugh out loud")
     }
+
+    @Test("多词缩写短语：thx u 展开为规范 thank you 而非 thanks you")
+    func multiWordSlangPhrase() {
+        #expect(expander.expand("thx u") == "thank you")
+        #expect(expander.expand("thx u!") == "thank you!")
+        #expect(expander.expand("Thank U") == "thank you")
+        #expect(expander.expand("thx you") == "thank you")
+        #expect(expander.expand("thx!") == "thanks!")
+    }
 }
 
 struct FallbackProviderTests {

@@ -47,10 +47,13 @@ struct GoogleTranslateProvider: TranslationProvider {
                 try await Task.sleep(nanoseconds: backoff)
             }
             do {
-                let (translated, dictionary) = try await Self.perform(
+                let (translated, rawDictionary) = try await Self.perform(
                     request: request,
                     includeDictionary: includeDictionary
                 )
+                let dictionary = includeDictionary
+                    ? DictionaryService.enrichWithSystemDictionary(word: text, entry: rawDictionary)
+                    : rawDictionary
                 return ProviderOutput(text: translated, provider: name, dictionary: dictionary)
             } catch let error as TranslationError {
                 // 仅网络类错误可重试；解析/空结果错误重试无意义。

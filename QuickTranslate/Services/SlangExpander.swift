@@ -26,34 +26,72 @@ struct SlangExpander: Sendable {
         ].map { ($0.0, $0.1) }
     )
 
+    /// 多词口语短语 -> 规范拼写（在单词级展开前匹配，避免 `thx u` 被逐词拆成 `thanks you`）。
+    private static let phraseTable: [(tokens: [String], expansion: String)] = [
+        (["thx", "u"], "thank you"),
+        (["thx", "you"], "thank you"),
+        (["thank", "u"], "thank you"),
+    ]
+
     /// 展开文本中的口语缩写；未命中词不改动。
     /// 词边界 = 非字母数字字符（`guest` 中的 `u`/`r` 不会被误伤）。
     func expand(_ text: String) -> String {
         guard !text.isEmpty else { return text }
 
-        var output = String()
-        output.reserveCapacity(text.count)
-        var currentToken = String()
+        enum Piece {
+            case token(String)
+            case separator(String)
+        }
 
-        func flushToken() {
-            guard !currentToken.isEmpty else { return }
-            if let expansion = Self.table[currentToken.lowercased()] {
-                output += expansion
-            } else {
-                output += currentToken
-            }
-            currentToken.removeAll(keepingCapacity: true)
+        var pieces: [Piece] = []
+        var current = String()
+        var inToken: Bool?
+
+        func flush() {
+            guard !current.isEmpty, let isToken = inToken else { return }
+            pieces.append(isToken ? .token(current) : .separator(current))
+            current.removeAll(keepingCapacity: true)
         }
 
         for char in text {
-            if char.isLetter || char.isNumber {
-                currentToken.append(char)
-            } else {
-                flushToken()
-                output.append(char)
+            let isTokenChar = char.isLetter || char.isNumber
+            if inToken != isTokenChar {
+                flush()
+                inToken = isTokenChar
             }
+            current.append(char)
         }
-        flushToken()
+        flush()
+
+        var output = String()
+        output.reserveCapacity(text.count)
+        var index = 0
+        while index < pieces.count {
+            if case .token(let first) = pieces[index],
+               index + 2 < pieces.count,
+               case .separator(let sep) = pieces[index + 1],
+               sep.allSatisfy({ $0 == " " || $0 == "\t" }),
+               case .token(let second) = pieces[index + 2] {
+                let pair = [first.lowercased(), second.lowercased()]
+                if let phrase = Self.phraseTable.first(where: { $0.tokens == pair }) {
+                    output += phrase.expansion
+                    index += 3
+                    continue
+                }
+            }
+
+            switch pieces[index] {
+            case .token(let tok):
+                if let expansion = Self.table[tok.lowercased()] {
+                    output += expansion
+                } else {
+                    output += tok
+                }
+            case .separator(let sep):
+                output += sep
+            }
+            index += 1
+        }
         return output
     }
 }
