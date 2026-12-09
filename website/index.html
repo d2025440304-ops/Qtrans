@@ -65,6 +65,8 @@
   --display-tracking-xl: -0.042em;
   --ly-scale: 0.98;
 }
+/* 手机浏览器默认把小字放大（text autosizing），关掉以保持设计尺寸 */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/ui/terminal-run/fragment.css">
@@ -147,11 +149,14 @@
   .hero__window .qt__out { min-height: 42px; font-size: 15px; line-height: 22px; }
 }
 @media (max-width: 639px) {
-  .hero__window .qt { min-height: 0; padding: 14px; border-radius: 20px; }
-  .hero__window .qt__pane { margin-top: 10px; }
-  .hero__window .qt__box { padding: 10px; }
-  .hero__window .qt__src { min-height: 44px; font-size: 17px; line-height: 24px; }
-  .hero__window .qt__out { min-height: 42px; font-size: 15px; line-height: 22px; }
+  /* hero 在手机上收紧：标题与导语小一号，让窗口的译文在淡出区之前完整出现 */
+  .hero h1 { font-size: 34px; }
+  .hero__lead { font-size: 16px; line-height: 1.5; }
+  .hero__window .qt { min-height: 0; padding: 12px; border-radius: 20px; }
+  .hero__window .qt__pane { margin-top: 8px; }
+  .hero__window .qt__box { padding: 8px 10px; }
+  .hero__window .qt__src { min-height: 40px; font-size: 17px; line-height: 24px; }
+  .hero__window .qt__out { min-height: 38px; font-size: 15px; line-height: 22px; }
 }
 
 /* ================================================================ #select: the editor the panel floats over */
@@ -182,9 +187,14 @@
 @media (max-width: 639px) {
   .ed__code--d { display: none; }
   .ed__code--m { display: block; padding-bottom: 12px; font-size: 12px; }
+  /* 手机上的编辑器只留到选中句之后几行：窗口堆在代码下方而不是浮盖裁切，译文必须完整可见 */
+  .ed__code--m .ed__ln:nth-child(n+8) { display: none; }
   .ed__ln { gap: 0; padding: 0 12px; }
   .ed__ln > i { display: none; }
-  .app .qt { top: 152px; left: 12px; right: 12px; width: auto; padding: 14px; border-radius: 20px; }
+  .app .qt { position: relative; top: auto; left: auto; right: auto; width: auto; margin: 0 12px 12px; padding: 12px; border-radius: 20px; }
+  /* select 整屏给堆叠后的窗口腾位：头部收紧、框前间距减半 */
+  #select .app.ui { margin-top: var(--s-5); }
+  #select .t-lead { font-size: 16px; line-height: 1.5; }
   .app .qt__pane { margin-top: 10px; }
   .app .qt__box { padding: 10px; }
   .app .qt__src { font-size: 17px; line-height: 24px; }
@@ -250,13 +260,14 @@
 }
 @media (max-width: 639px) {
   /* the first screen group ends inside its screen: the panels and the air above them give up a little */
-  #features .section-head { margin-bottom: 16px; }
-  #features .card h3 { margin-bottom: 6px; }
-  #features .card > p { margin-bottom: 8px; }
+  #features .section-head { margin-bottom: 8px; }
+  #features .card h3 { margin-bottom: 2px; }
+  #features .card > p { margin-bottom: 4px; }
   #features .card > .panel { margin-top: 16px; }
   #features .group .panel { --p-h: 146px; }
-  #features .group .grid > article:nth-of-type(1) .panel { --p-h: 132px; }
-  #features .wrap > .grid:last-child .panel { --p-h: 310px; }
+  #features .group .grid > article:nth-of-type(1) .panel { --p-h: 124px; }
+  #features .wrap > .grid:last-child > article:nth-of-type(1) .panel { --p-h: 310px; }
+  #features .wrap > .grid:last-child > article:nth-of-type(2) .panel { --p-h: 340px; }
   #features .stage > * { left: 16px; right: 16px; min-height: 0; }
   #features .stage > .at-right { left: auto; }
   #features .stage > * > .qt { flex: none; }
@@ -271,7 +282,7 @@
   /* the local-detection claim is core information, not desktop garnish: it stays on a phone */
   #features .group .grid > article:nth-of-type(2) > p .only-desk { display: inline; }
   .qt-keys { padding: 6px 12px; }
-  .qt-keys__row { height: 26px; }
+  .qt-keys__row { height: 24px; }
   .qt-keys kbd { min-width: 24px; height: 22px; padding: 0 6px; }
   .qt-menu { width: 244px; padding: 4px; }
   .qt-menu__badge { height: 30px; padding: 0 8px 4px; }
@@ -301,13 +312,13 @@
   #engine .frame { margin-top: var(--s-5) !important; }
   #engine .frame > .dg, #engine .wrap > .grid .link { display: none; }
   /* the race as a list: the four endpoints side by side do not fit a phone's width */
-  .race { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 12px 16px; font-family: var(--font-text); color: var(--ink); font-size: 13px; line-height: 1.25; }
-  .race__step, .race__lanes span { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 32px; padding: 0 10px; border-radius: 10px; background: #fff;
+  .race { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; padding: 10px 14px; font-family: var(--font-text); color: var(--ink); font-size: 13px; line-height: 1.25; }
+  .race__step, .race__lanes span { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 28px; padding: 0 10px; border-radius: 10px; background: #fff;
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 11%, transparent), 0 1px 2px rgb(0 0 0 / .05), 0 8px 18px -12px rgb(0 0 0 / .22); }
   .race b { font-weight: 500; }
   .race__step span, .race__lanes i { font-style: normal; font-size: 12px; color: var(--muted); }
-  .race__core { justify-self: center; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--ink); color: var(--p-inv-ink); font-weight: 500; }
-  .race__lanes { display: grid; gap: 6px; }
+  .race__core { justify-self: center; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--ink); color: var(--p-inv-ink); font-weight: 500; }
+  .race__lanes { display: grid; gap: 5px; }
   .facts { margin-top: var(--s-5); row-gap: var(--s-2); }
   .facts li { border-top: 0; padding-top: 0; }
 }
