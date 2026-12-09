@@ -1,118 +1,150 @@
 <div align="center">
 
-# ⚡ QuickTranslate
+# QuickTranslate
 
-**Native macOS instant translation · Global hotkey · Multi-provider racing**
+**Native macOS instant translation. Select text, press ⌃⌘M, and the translation is right there.**
 
-[![CI](https://github.com/d2025440304-ops/QuickTrans_macOS/actions/workflows/ci.yml/badge.svg)](https://github.com/d2025440304-ops/QuickTrans_macOS/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-macOS%2026%2B-black)](#-getting-started)
-[![Swift](https://img.shields.io/badge/Swift-6.3-orange)](#-getting-started)
+No app switching, no focus stealing — keep reading.
 
-English | [简体中文](README.md)
+[![CI](https://github.com/d2025440304-ops/Qtrans/actions/workflows/ci.yml/badge.svg)](https://github.com/d2025440304-ops/Qtrans/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/macOS-26%2B-black)
+![Swift](https://img.shields.io/badge/Swift-6.3-orange)
+
+[Website](https://d2025440304-ops.github.io/Qtrans/) · English | [简体中文](README.md) · [Report an issue](https://github.com/d2025440304-ops/Qtrans/issues)
 
 </div>
 
----
+<p align="center"><img src="docs/assets/demo.gif" width="720" alt="Demo: select an English sentence, press ⌃⌘M, the translation panel appears, then Esc dismisses it"></p>
 
-See a word you don't know, press **⌃⌘M**, and the translation panel appears instantly — no app switching, no focus stealing, no flow interruption. Selected text is translated automatically; typed text translates as you go.
+## What it does
 
-<!-- TODO: add a success-state screenshot or a 3–5s GIF here (docs/assets/demo.gif), ideally showing: summon → auto-read selection → result → ⌘C copy -->
+When you hit an English phrase you don't know:
 
-```text
-Spot unfamiliar content
-      ↓
-⌃⌘M global hotkey (non-focus-stealing)
-      ↓
-Auto-read selection / type directly
-      ↓
-Multi-provider racing (first success wins)
-      ↓
-⌘C copy result, Esc dismiss
-```
+1. Select the text
+2. Press `⌃⌘M`
+3. The translation panel appears over your current app, cursor already in the input field
+4. `⌘C` copies the translation, `Esc` closes — keep reading
 
-## ✨ Features
+No selection? Type directly and translation starts once you pause typing.
 
-**Speed**
-- ⌨️ **Keyboard-first**: ⌃⌘M to summon/dismiss, Esc to close, ⌘C to copy — mouse optional
-- 🪟 **Instant panel**: nonactivating panel that never steals focus from your current app; the input field is ready the moment it appears
-- ⚡ **Provider racing + circuit breaker**: 4 translation endpoints fire concurrently and the first success wins; failing endpoints enter a 60s cooldown and are skipped automatically, then re-probed when the cooldown expires — no restart needed when toggling a VPN or switching networks
+<p align="center"><img src="docs/assets/screenshot.jpg" width="720" alt="QuickTranslate panel floating over an article showing the translation of the selected sentence"></p>
 
-**Quality**
-- 🧠 **On-device language detection** via `NLLanguageRecognizer`: English in → Chinese out, Chinese in → English out, with a manual direction menu
-- 💬 **Slang expansion**: `u` → `you`, `thx` → `thanks` — text is normalized before translation for noticeably better results on casual input
-- 📖 **Word dictionary card**: for single-word lookups, a card below the translation shows the phonetic (IPA/pinyin), part-of-speech meanings, and pronunciation — progressively enhanced, never delaying the translation
-- 📦 **Translation cache**: repeated lookups never hit the network twice
+## Features
 
-**Engineering**
-- 🔑 **Privacy-first**: API keys live in the Keychain; selected text never touches the log files; no account required
-- 🎛 **Tabbed settings**: direction, debounce, text size, dictionary card, selection reading, paste-to-translate, shortcut recording, launch at login and cache; appearance follows system / light / dark
-- 🔁 **Single-instance guard**, menu bar resident, launch at login
-- ✅ **117 unit tests** (Swift Testing) covering race/circuit-breaker logic, cache eviction, provider parsing, language detection, and more
+| Area | Details |
+|---|---|
+| Keyboard-first | `⌃⌘M` to summon/dismiss, `Esc` to close, `⌘C` to copy, `⌘↵` to translate now |
+| Never steals focus | A nonactivating panel — summoning it doesn't take focus from your current app |
+| Automatic direction | On-device language detection (`NLLanguageRecognizer`): English → Chinese, Chinese → English; you can also pin a direction manually |
+| Multi-provider racing | Several endpoints work in parallel and the first success wins; failed endpoints cool down for 60s, then retry automatically |
+| Slang restoration | `u` → `you`, `thx` → `thanks` — casual spellings are normalized before translation |
+| Word dictionary card | For single words: phonetic transcription, part-of-speech meanings, and pronunciation |
+| Translation cache | Identical content is never requested twice |
+| Privacy | API keys live in the macOS Keychain; selected text is never logged; no account required |
+| Settings | Direction, default target language, presets, layout (vertical/horizontal), debounce, text size, hotkey, launch at login, appearance (system / light / dark) |
 
-## 🚀 Getting Started
+## Getting started
 
-### Requirements
+**Download (not notarized)**: [QuickTranslate-0.1.0-arm64.dmg](https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg) (macOS 26+, Apple Silicon). Open the DMG and double-click `安装.command` to install to /Applications (admin password) or ~/Applications (no password) — it overwrites any existing version and launches the app. This build is not notarized by Apple; when opening the app manually, right-click and choose "Open" once to confirm.
 
-- macOS 26.0+ (uses newer system APIs such as Liquid Glass)
-- Xcode 26+ to build
+**Build from source**:
 
-### Build from source
+**Requirements**
+
+- macOS 26.0 or later
+- Xcode 26 or later
+
+**Build and run**
 
 ```bash
-git clone https://github.com/d2025440304-ops/QuickTrans_macOS.git
-cd QuickTrans_macOS
+git clone https://github.com/d2025440304-ops/Qtrans.git
+cd Qtrans
 open QuickTranslate.xcodeproj
 # Press ⌘R in Xcode
 ```
 
 The app lives in the menu bar (no Dock icon).
 
-### First run
+**First run**
 
-1. Press **⌃⌘M** to summon the panel
-2. (Optional) To **auto-read selected text**, grant the app Accessibility access in System Settings → Privacy & Security → Accessibility; manual input works without it
-3. Type or select text — translation starts automatically
+1. Press `⌃⌘M` to summon the panel
+2. To auto-read selected text, grant the app Accessibility access in System Settings → Privacy & Security → Accessibility. Manual input works without it
+3. Select or type text — translation starts automatically
 
-## 🏗 Translation Engine
+## How it works
 
-The following endpoints are raced concurrently by default — **first success wins**:
+```mermaid
+flowchart LR
+    A[Select or type text] --> B[On-device language detection]
+    B --> C{Multi-provider racing}
+    C --> D[ldfy]
+    C --> E[Google]
+    C --> F[MyMemory]
+    D --> G[First reply wins]
+    E --> G
+    F --> G
+```
 
-| Provider | Key required | Notes |
-|----------|-------------|-------|
-| ldfy | ✅ Keychain | Primary endpoint, active once a key is configured |
-| Google (`translate_a/single`) | ❌ | Free public endpoint (unofficial) |
-| Google Mobile | ❌ | Free public endpoint (unofficial) |
-| MyMemory | ❌ | Free public endpoint, daily quota applies |
+- A failed endpoint cools down for 60s and sits out the race; after the cooldown it is re-probed automatically
+- When every endpoint is cooling down, all are allowed through — retrying beats failing outright
+- Cancelled requests never count against an endpoint's health
 
-**Circuit breaker**: a failed endpoint enters a 60s cooldown and stops slowing down the race; after the cooldown it is re-probed automatically. When every endpoint is cooling down, all are allowed through (retrying beats failing outright). Task cancellation is never counted as a failure.
+### Translation endpoints
 
-Want DeepL / Cloud Translation / a local model? Implement the `TranslationProvider` protocol (one method) and add it to the race. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+| Endpoint | Key required | Notes |
+|---|---|---|
+| ldfy | Yes (stored in Keychain) | Active once a key is configured |
+| Google | No | Free public endpoint, unofficial |
+| MyMemory | No | Free public endpoint, daily quota applies |
 
-## 🔒 Privacy
+Want DeepL, Cloud Translation or a local model? You only need to implement one method of the `TranslationProvider` protocol — see [Architecture](docs/ARCHITECTURE.md).
 
-- API keys are stored only in the macOS Keychain — never uploaded, never committed
-- Selected text is used solely for translation and is never logged
-- Free endpoints send the source text to the respective providers. **These are unofficial endpoints and may change or disappear at any time**; for production reliability, wire up an official API — the protocol abstraction makes that a one-file change
+## Privacy & data
 
-## 🧪 Running Tests
+- API keys live only in the macOS Keychain — never uploaded, never committed
+- Selected text is used solely for translation and is never written to logs
+- Free endpoints send your text to their servers. These are unofficial endpoints and may change or disappear at any time; wire up an official API when you need reliability
+
+## Status & limitations
+
+- The DMG is not notarized by Apple — first launch requires a right-click "Open" confirmation; a notarized release is planned
+- No screenshot or OCR translation yet
+- macOS 26 or later only
+- Free-endpoint availability and quality are outside this project's control
+
+## FAQ
+
+**Is Accessibility access required?**
+No. With it, selected text is read automatically; without it, type manually.
+
+**Is my translation saved anywhere?**
+It is never logged or uploaded.
+
+**Can I use my own translation service?**
+Yes — implement `TranslationProvider` and it joins the race.
+
+## Development
+
+Run the tests:
 
 ```bash
 xcodebuild test -scheme QuickTranslate -destination 'platform=macOS,arch=arm64'
 ```
 
-117 tests across 24 suites, done in about a second.
+Docs:
 
-## 🗺 Roadmap
+- [Product spec](docs/PRODUCT.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Performance](docs/PERFORMANCE.md)
+- [Translation quality](docs/TRANSLATION.md)
+- [Decision records](docs/DECISIONS.md)
+- [Roadmap](docs/ROADMAP.md)
 
-See [docs/ROADMAP.md](docs/ROADMAP.md): word dictionary card shipped (phonetic / part of speech / meanings / pronunciation) — next up: settings UI, custom hotkeys, example sentences, more providers.
+## Contributing
 
-Design docs: [Product](docs/PRODUCT.md) · [Architecture](docs/ARCHITECTURE.md) · [Performance](docs/PERFORMANCE.md) · [Translation quality](docs/TRANSLATION.md) · [Decision records](docs/DECISIONS.md)
+Issues and PRs are welcome. Make sure the tests pass first, and follow the one-way dependency rules in the architecture doc.
 
-## 🤝 Contributing
-
-Issues and PRs are welcome. Please make sure tests pass and follow the one-way dependency rules in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## 📄 License
+## License
 
 [MIT](LICENSE)

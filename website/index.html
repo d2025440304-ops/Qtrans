@@ -187,8 +187,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (max-width: 639px) {
   .ed__code--d { display: none; }
   .ed__code--m { display: block; padding-bottom: 12px; font-size: 12px; }
-  /* 手机上的编辑器只留到选中句之后几行：窗口堆在代码下方而不是浮盖裁切，译文必须完整可见 */
-  .ed__code--m .ed__ln:nth-child(n+8) { display: none; }
   .ed__ln { gap: 0; padding: 0 12px; }
   .ed__ln > i { display: none; }
   .app .qt { position: relative; top: auto; left: auto; right: auto; width: auto; margin: 0 12px 12px; padding: 12px; border-radius: 20px; }
@@ -259,15 +257,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   #features .wrap > .grid:last-child > article:nth-of-type(2) :is(.qt__head, .qt__div) { flex: none; }
 }
 @media (max-width: 639px) {
-  /* the first screen group ends inside its screen: the panels and the air above them give up a little */
+  /* the first screen group ends inside its screen: the panels and the air above them give up a little
+     （面板实际高度由下方 639 流式规则接管，这里不再写死——保留行仅作历史参照已删除） */
   #features .section-head { margin-bottom: 8px; }
   #features .card h3 { margin-bottom: 2px; }
   #features .card > p { margin-bottom: 4px; }
   #features .card > .panel { margin-top: 16px; }
-  #features .group .panel { --p-h: 146px; }
-  #features .group .grid > article:nth-of-type(1) .panel { --p-h: 124px; }
-  #features .wrap > .grid:last-child > article:nth-of-type(1) .panel { --p-h: 310px; }
-  #features .wrap > .grid:last-child > article:nth-of-type(2) .panel { --p-h: 340px; }
   #features .stage > * { left: 16px; right: 16px; min-height: 0; }
   #features .stage > .at-right { left: auto; }
   #features .stage > * > .qt { flex: none; }
@@ -450,6 +445,33 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   #contact .closing__cta { gap: var(--s-8); }
   #contact .closing__cta h2 { font-size: clamp(52px, 8vw, 72px); line-height: 1.08; }
   #contact .closing__cta > .btn--xl { min-height: 88px; }
+}
+
+/* ================================================================ phone flow layout (root fix):
+   fixed-height panels/frames + absolutely-positioned fragments only fit the exact viewports they were
+   tuned at — any other phone width or text scale clips content. Below 640px every panel and frame
+   sizes to its content instead: fragments return to normal flow, heights follow content, and the
+   bottom fade mask goes. Sections keep the system's one-screen minimum height. */
+@media (max-width: 639px) {
+  /* features 面板：高度自适应，片段回流，去淡出 */
+  #features .panel { flex: none; min-height: 0; }
+  #features .panel .stage { position: relative; inset: auto; height: auto; }
+  #features .stage--fade-b { -webkit-mask: none; mask: none; }
+  #features .stage > * { position: relative; top: auto; left: auto; right: auto; margin: 10px 16px 12px; }
+  #features .stage > .at-right { display: flex; justify-content: flex-end; }
+
+  /* scenarios / engine / build 的框：ratio 占位清零，stage 与片段回流 */
+  #scenarios .frame, #engine .frame, #build .frame { --ratio: 0px; }
+  #scenarios .frame--fill { flex: none; height: auto; }
+  #scenarios .frame > .stage, #build .frame > .stage { position: relative; inset: auto; flex: 1 1 auto; }
+  #scenarios .stage > .at-corner, #build .stage > .at-rise { position: relative; top: auto; left: auto; right: auto; margin: 16px; }
+  #engine .race { position: relative; inset: auto; }
+
+  /* select 的编辑器框在手机上按内容高（.fill 的 flex 收缩会把堆叠窗口压出框外） */
+  #select .app.ui { flex: none; }
+
+  /* scenarios 的 .grid.fill 在手机上按内容高（flex 收缩会让整行压到 min-height 以下，框溢出压到下一节标题） */
+  #scenarios .grid.fill { flex: none; }
 }
 </style>
 </head>
