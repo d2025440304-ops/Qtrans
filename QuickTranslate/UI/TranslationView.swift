@@ -27,6 +27,12 @@ struct TranslationView: View {
     private var sourcePaneFraction: Double = PaneLayout.defaultSourceFraction
     @AppStorage(PaneLayout.translationFractionKey)
     private var translationPaneFraction: Double = PaneLayout.defaultTranslationFraction
+    /// 左右布局下译文栏（左）的宽度比例。
+    @AppStorage(PaneLayout.horizontalTranslationFractionKey)
+    private var horizontalTranslationFraction: Double = PaneLayout.defaultHorizontalTranslationFraction
+    /// 面板布局（上下/左右），来自设置页。
+    @AppStorage(AppSettings.panelLayoutKey)
+    private var panelLayoutRaw: String = PanelLayoutMode.vertical.rawValue
     @AppStorage(AppSettings.textSizeKey)
     private var textSizeRaw: String = TranslationTextSize.standard.rawValue
     @AppStorage(AppSettings.showKeyboardHintsKey)
@@ -133,7 +139,7 @@ struct TranslationView: View {
             copyResetTask = nil
             copied = false
             viewModel.reset()
-            viewModel.applyDefaultDirection(AppSettings().defaultDirection)
+            viewModel.applyDefaultTarget(AppSettings().defaultTargetLanguageCode)
             pasteboardBaseline = NSPasteboard.general.changeCount
         }
         // 选中文字自动读取：读取到文本时填充并立即翻译（跳过 debounce）。
@@ -141,6 +147,12 @@ struct TranslationView: View {
         .onReceive(NotificationCenter.default.publisher(for: .selectionDidRead)) { note in
             guard let payload = note.object as? SelectionPayload else { return }
             viewModel.fillSelection(payload.text, capturedAt: payload.capturedAt)
+        }
+        // 布局切到左右时通知窗口层：过窄时自动加宽（当前中心点不变）。
+        .onChange(of: panelLayoutRaw) { _, newValue in
+            if newValue == PanelLayoutMode.horizontal.rawValue {
+                NotificationCenter.default.post(name: .panelLayoutDidChange, object: nil)
+            }
         }
         // 粘贴跳过 debounce：剪贴板新内容 + 输入文本较基线突变（>20 字符）
         // 视为粘贴，立即翻译而非再等 250ms（P2 性能优化）。
@@ -175,12 +187,62 @@ struct TranslationView: View {
         .background(DragBar())
     }
 
+    /// 方向菜单里快速访问的常用方案（每次打开菜单时现读设置，保证刚编辑的方案即时出现）。
+    private var menuPresets: [TranslationPreset] { AppSettings().translationPresets }
+
+    /// 当前默认目标语言代码（菜单标题与选中态用，现读设置含旧键迁移）。
+    private var menuDefaultTargetCode: String? { AppSettings().defaultTargetLanguageCode }
+
     private var directionBadge: some View {
         Menu {
-            directionMenuItem(title: "自动检测（中英互译）", override: nil)
+            directionMenuItem(
+                title: menuDefaultTitle,
+                isChecked: viewModel.targetLanguageOverride == nil && viewModel.sourceLanguageOverride == nil
+            ) {
+                // 跟随设置：目标不强制（service 按默认目标语言解析），源语言恢复自动检测。
+                viewModel.sourceLanguageOverride = nil
+                viewModel.targetLanguageOverride = nil
+            }
+
+            if let defaultCode = menuDefaultTargetCode {
+                directionMenuItem(
+                    title: "默认：\(SupportedLanguage.named(defaultCode))",
+                    isChecked: viewModel.sourceLanguageOverride == nil
+                        && viewModel.targetLanguageOverride == defaultCode
+                ) {
+                    viewModel.sourceLanguageOverride = nil
+                    viewModel.targetLanguageOverride = defaultCode
+                }
+            }
+
+            if !menuPresets.isEmpty {
+                Divider()
+                ForEach(menuPresets) { preset in
+                    directionMenuItem(
+                        title: preset.displayName,
+                        isChecked: viewModel.sourceLanguageOverride == preset.sourceCode
+                            && viewModel.targetLanguageOverride == preset.targetCode
+                    ) {
+                        viewModel.applyPreset(preset)
+                    }
+                }
+            }
+
             Divider()
-            directionMenuItem(title: "中文 → English", override: "en")
-            directionMenuItem(title: "English → 中文", override: "zh-CN")
+            directionMenuItem(
+                title: "中文 → English",
+                isChecked: viewModel.sourceLanguageOverride == nil && viewModel.targetLanguageOverride == "en"
+            ) {
+                viewModel.sourceLanguageOverride = nil
+                viewModel.targetLanguageOverride = "en"
+            }
+            directionMenuItem(
+                title: "English → 中文",
+                isChecked: viewModel.sourceLanguageOverride == nil && viewModel.targetLanguageOverride == "zh-CN"
+            ) {
+                viewModel.sourceLanguageOverride = nil
+                viewModel.targetLanguageOverride = "zh-CN"
+            }
         } label: {
             HStack(spacing: 5) {
                 Text(viewModel.directionText)
@@ -209,11 +271,18 @@ struct TranslationView: View {
         .accessibilityLabel("翻译方向：\(viewModel.directionText)")
     }
 
-    private func directionMenuItem(title: String, override: String?) -> some View {
-        Button {
-            viewModel.targetLanguageOverride = override
-        } label: {
-            if viewModel.targetLanguageOverride == override {
+    /// 「使用默认」菜单项标题：有默认目标语言时明示译向，否则沿用中英互译说法。
+    private var menuDefaultTitle: String {
+        if let code = menuDefaultTargetCode {
+            return "自动检测 → \(SupportedLanguage.named(code))"
+        }
+        return "自动检测（中英互译）"
+    }
+
+    /// 方向菜单项：选中态打勾，点击执行给定动作（override 或方案应用）。
+    private func directionMenuItem(title: String, isChecked: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            if isChecked {
                 Label(title, systemImage: "checkmark")
             } else {
                 Text(title)
@@ -267,8 +336,19 @@ struct TranslationView: View {
 
     // MARK: - Resizable Split Content
 
-    /// 内容区纵向分栏：原文、译文、词典各自独立滚动，分隔条支持全局坐标平滑拖拽并记忆比例。
+    /// 内容区分栏：按设置在上下布局（原文上、译文下）与左右布局（译文左、原文右）之间切换。
     private var splitContent: some View {
+        Group {
+            if panelLayoutRaw == PanelLayoutMode.horizontal.rawValue {
+                horizontalSplitContent
+            } else {
+                verticalSplitContent
+            }
+        }
+    }
+
+    /// 上下布局：原文、译文、词典各自独立滚动，横分隔条支持全局坐标平滑拖拽并记忆比例。
+    private var verticalSplitContent: some View {
         GeometryReader { proxy in
             let hasDictionary = showDictionary
                 && (viewModel.dictionary.map { !$0.isEmpty } ?? false)
@@ -324,6 +404,66 @@ struct TranslationView: View {
 
                     dictionaryPane(dictionary)
                         .frame(height: heights.dictionary)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+    }
+
+    /// 左右布局：左译文、右原文（竖分隔条调宽度），词典卡在下方全宽显示（固定比例高度、无拖拽）。
+    private var horizontalSplitContent: some View {
+        GeometryReader { proxy in
+            let hasDictionary = showDictionary
+                && (viewModel.dictionary.map { !$0.isEmpty } ?? false)
+            let usableHeight = max(proxy.size.height, 0)
+            let dictionaryHeight: CGFloat = hasDictionary
+                ? min(max(usableHeight * 0.28, PaneLayout.minDictionaryHeight), max(usableHeight * 0.5, PaneLayout.minDictionaryHeight))
+                : 0
+            let topHeight = max(
+                usableHeight - (hasDictionary ? dictionaryHeight + PaneLayout.dividerHeight : 0),
+                0
+            )
+            let usableWidth = max(proxy.size.width - PaneLayout.dividerHeight, 0)
+            let widths = PaneLayout.resolveWidths(
+                usableWidth: usableWidth,
+                translationFraction: horizontalTranslationFraction
+            )
+
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    translationPane
+                        .frame(width: widths.translation)
+
+                    PaneDivider(
+                        orientation: .verticalBar,
+                        currentFraction: horizontalTranslationFraction,
+                        onFractionDrag: { startFraction, deltaX in
+                            horizontalTranslationFraction = PaneLayout.updatedHorizontalTranslationFraction(
+                                startFraction: startFraction,
+                                deltaX: deltaX,
+                                usableWidth: usableWidth
+                            )
+                        },
+                        onReset: {
+                            horizontalTranslationFraction = PaneLayout.defaultHorizontalTranslationFraction
+                        }
+                    )
+
+                    sourcePane
+                        .frame(width: widths.source)
+                }
+                .frame(height: topHeight)
+
+                if hasDictionary, let dictionary = viewModel.dictionary {
+                    ZStack {
+                        Rectangle()
+                            .fill(PanelSurface.hairline(active: false))
+                            .frame(height: 0.5)
+                    }
+                    .frame(height: PaneLayout.dividerHeight)
+
+                    dictionaryPane(dictionary)
+                        .frame(height: dictionaryHeight)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -623,9 +763,7 @@ struct TranslationView: View {
     }
 
     private func cycleDirection() {
-        viewModel.targetLanguageOverride = DirectionCycle.nextOverride(
-            after: viewModel.targetLanguageOverride
-        )
+        viewModel.cycleTargetOverride()
     }
 }
 

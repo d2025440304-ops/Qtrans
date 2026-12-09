@@ -1,26 +1,113 @@
 import AppKit
 import Foundation
+import NaturalLanguage
 
-/// 翻译方向（Phase 7 / ADR-003）。
-enum TranslationDirection: String, CaseIterable, Sendable {
-    case auto
-    case toEnglish
-    case toChinese
+/// 支持的语言（检测器可识别集合，ISO 代码与 Google/MyMemory 通用）。
+///
+/// 单一事实源：检测映射、设置选项、方向文案、发音语音都从这里取，
+/// 新增一种语言只改这一处。
+enum SupportedLanguage: String, CaseIterable, Sendable, Identifiable {
+    case zhCN = "zh-CN"
+    case zhTW = "zh-TW"
+    case en
+    case ja
+    case ko
+    case fr
+    case de
+    case es
+    case ru
+    case it
+    case pt
 
-    var targetOverride: String? {
+    var id: String { rawValue }
+
+    /// ISO 语言代码（即 rawValue，专名便于调用点阅读）。
+    var code: String { rawValue }
+
+    /// 展示名称（菜单与方向文案）。
+    var displayName: String {
         switch self {
-        case .auto: nil
-        case .toEnglish: "en"
-        case .toChinese: "zh-CN"
+        case .zhCN: "简体中文"
+        case .zhTW: "繁體中文"
+        case .en: "English"
+        case .ja: "日本語"
+        case .ko: "한국어"
+        case .fr: "Français"
+        case .de: "Deutsch"
+        case .es: "Español"
+        case .ru: "Русский"
+        case .it: "Italiano"
+        case .pt: "Português"
         }
     }
 
+    /// 系统语音的完整 BCP47 标签（`AVSpeechSynthesisVoice` 用）。
+    var voiceCode: String {
+        switch self {
+        case .zhCN: "zh-CN"
+        case .zhTW: "zh-TW"
+        case .en: "en-US"
+        case .ja: "ja-JP"
+        case .ko: "ko-KR"
+        case .fr: "fr-FR"
+        case .de: "de-DE"
+        case .es: "es-ES"
+        case .ru: "ru-RU"
+        case .it: "it-IT"
+        case .pt: "pt-PT"
+        }
+    }
+
+    /// 代码对应的展示名称；未知代码原样返回（Provider 可能给出表外代码）。
+    static func named(_ code: String) -> String {
+        SupportedLanguage(rawValue: code)?.displayName ?? code
+    }
+
+    /// 系统语言识别结果 → ISO 代码；表外语言返回 nil（由调用方按 auto 处理）。
+    static func code(for language: NLLanguage) -> String? {
+        switch language {
+        case .english: return Self.en.rawValue
+        case .simplifiedChinese: return Self.zhCN.rawValue
+        case .traditionalChinese: return Self.zhTW.rawValue
+        case .japanese: return Self.ja.rawValue
+        case .korean: return Self.ko.rawValue
+        case .french: return Self.fr.rawValue
+        case .german: return Self.de.rawValue
+        case .spanish: return Self.es.rawValue
+        case .russian: return Self.ru.rawValue
+        case .italian: return Self.it.rawValue
+        case .portuguese: return Self.pt.rawValue
+        default: return nil
+        }
+    }
+}
+
+/// 翻译面板布局：上下（原文上、译文下）或左右（译文左、原文右）。
+enum PanelLayoutMode: String, CaseIterable, Sendable, Identifiable {
+    case vertical
+    case horizontal
+
+    var id: String { rawValue }
+
     var displayName: String {
         switch self {
-        case .auto: "自动（中英互译）"
-        case .toEnglish: "中文 → English"
-        case .toChinese: "English → 中文"
+        case .vertical: "上下布局"
+        case .horizontal: "左右布局"
         }
+    }
+}
+
+/// 常用翻译方案：固定的源→目标语言组合，在面板方向菜单中一键应用。
+/// `sourceCode` 为 nil 表示源语言自动检测。
+struct TranslationPreset: Codable, Equatable, Sendable, Identifiable {
+    var id: UUID = UUID()
+    var sourceCode: String?
+    var targetCode: String
+
+    /// 菜单展示名，如「日本語 → 简体中文」。
+    var displayName: String {
+        let source = sourceCode.map(SupportedLanguage.named) ?? "自动检测"
+        return "\(source) → \(SupportedLanguage.named(targetCode))"
     }
 }
 
@@ -197,7 +284,11 @@ struct HotkeyConfig: Equatable, Sendable {
 /// 结构体注入 `UserDefaults` 便于测试隔离；UI 侧通过共享 key 的
 /// `@AppStorage` 获得实时绑定，运行时在使用点读取，改动即时生效。
 struct AppSettings {
+    /// 旧键（enum 三选一方向），仅用于读取迁移，保留在 allKeys 里保证重置时清除。
     static let defaultDirectionKey = "defaultTranslationDirection"
+    static let defaultTargetLanguageKey = "defaultTargetLanguageCode"
+    static let panelLayoutKey = "panelLayout"
+    static let translationPresetsKey = "translationPresets"
     static let appearanceKey = "appAppearance"
     static let autoReadSelectionKey = "autoReadSelection"
     static let pasteInstantTranslateKey = "pasteInstantTranslate"
@@ -209,7 +300,8 @@ struct AppSettings {
     static let hotkeyModifiersKey = "hotkeyModifiers"
 
     static let allKeys = [
-        defaultDirectionKey, appearanceKey, autoReadSelectionKey,
+        defaultDirectionKey, defaultTargetLanguageKey, panelLayoutKey,
+        translationPresetsKey, appearanceKey, autoReadSelectionKey,
         pasteInstantTranslateKey, showKeyboardHintsKey, showDictionaryKey,
         textSizeKey, debounceKey, hotkeyKeyCodeKey, hotkeyModifiersKey,
     ]
@@ -222,12 +314,52 @@ struct AppSettings {
 
     // MARK: - 翻译
 
-    var defaultDirection: TranslationDirection {
+    /// 默认目标语言；nil = 自动（英文→中文、其余→英文的中英互译传统行为）。
+    ///
+    /// 新键未写入时回退读取旧键的 enum 值并映射（toEnglish→en、toChinese→zh-CN），
+    /// 保证升级后已有用户的方向选择不丢失；写入新键后以新键为准（空串表示自动）。
+    var defaultTargetLanguageCode: String? {
         get {
-            TranslationDirection(rawValue: defaults.string(forKey: Self.defaultDirectionKey) ?? "") ?? .auto
+            if defaults.object(forKey: Self.defaultTargetLanguageKey) != nil {
+                let stored = defaults.string(forKey: Self.defaultTargetLanguageKey) ?? ""
+                // 表外代码（手改 plist）回退为自动，避免把无效代码发给 Provider。
+                guard !stored.isEmpty, SupportedLanguage(rawValue: stored) != nil else { return nil }
+                return stored
+            }
+            switch defaults.string(forKey: Self.defaultDirectionKey) {
+            case "toEnglish": return "en"
+            case "toChinese": return "zh-CN"
+            default: return nil
+            }
         }
         set {
-            defaults.set(newValue.rawValue, forKey: Self.defaultDirectionKey)
+            defaults.set(newValue ?? "", forKey: Self.defaultTargetLanguageKey)
+        }
+    }
+
+    /// 面板布局（上下/左右），缺省上下。
+    var panelLayout: PanelLayoutMode {
+        get {
+            PanelLayoutMode(rawValue: defaults.string(forKey: Self.panelLayoutKey) ?? "") ?? .vertical
+        }
+        set {
+            defaults.set(newValue.rawValue, forKey: Self.panelLayoutKey)
+        }
+    }
+
+    /// 常用翻译方案（JSON 持久化）；损坏数据回退为空列表。
+    var translationPresets: [TranslationPreset] {
+        get {
+            guard let data = defaults.data(forKey: Self.translationPresetsKey),
+                  let presets = try? JSONDecoder().decode([TranslationPreset].self, from: data) else {
+                return []
+            }
+            return presets
+        }
+        set {
+            if let data = try? JSONEncoder().encode(newValue) {
+                defaults.set(data, forKey: Self.translationPresetsKey)
+            }
         }
     }
 

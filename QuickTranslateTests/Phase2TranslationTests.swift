@@ -276,6 +276,55 @@ struct TranslationServiceTests {
         _ = try await service.translate(text: "hello world", targetLanguage: "ja")
         #expect(provider.callCount == 2)
     }
+
+    @Test("默认目标语言：英文输入译成默认语言")
+    func defaultTargetAppliesToAnySource() async throws {
+        let provider = RecordingProvider(result: "こんにちは")
+        let service = TranslationService(provider: provider)
+        let result = try await service.translate(
+            text: "How does virtual memory work?",
+            defaultTargetLanguage: "ja"
+        )
+        #expect(result.targetLanguage == "ja")
+        #expect(result.translatedText == "こんにちは")
+        #expect(provider.callCount == 1)
+    }
+
+    @Test("默认目标与源相同：原样返回且不调用 provider")
+    func defaultTargetIdentitySkipsProvider() async throws {
+        let provider = RecordingProvider(result: "不应被调用")
+        let service = TranslationService(provider: provider)
+        let result = try await service.translate(
+            text: "虚拟内存是如何工作的？",
+            defaultTargetLanguage: "zh-CN"
+        )
+        #expect(result.translatedText == "虚拟内存是如何工作的？")
+        #expect(result.sourceLanguage == "zh-CN")
+        #expect(result.targetLanguage == "zh-CN")
+        #expect(provider.callCount == 0)
+    }
+
+    @Test("显式目标优先于默认目标语言")
+    func explicitTargetWinsOverDefault() async throws {
+        let provider = RecordingProvider(result: "hello")
+        let service = TranslationService(provider: provider)
+        let result = try await service.translate(
+            text: "你好世界，这是一个测试句子啊",
+            targetLanguage: "en",
+            defaultTargetLanguage: "ja"
+        )
+        #expect(result.targetLanguage == "en")
+        #expect(provider.callCount == 1)
+    }
+
+    @Test("源语言锁定跳过检测")
+    func sourceLockOverridesDetection() async throws {
+        let provider = RecordingProvider(result: "hello")
+        let service = TranslationService(provider: provider)
+        let result = try await service.translate(text: "hello world", sourceLanguage: "ja")
+        #expect(result.sourceLanguage == "ja")
+        #expect(result.targetLanguage == "en")
+    }
 }
 
 @MainActor

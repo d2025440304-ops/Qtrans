@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import NaturalLanguage
 import SwiftUI
 import Testing
 @testable import QuickTranslate
@@ -17,7 +18,9 @@ struct AppSettingsTests {
         #expect(settings.showDictionary)
         #expect(settings.textSize == .standard)
         #expect(settings.debounce == .balanced)
-        #expect(settings.defaultDirection == .auto)
+        #expect(settings.defaultTargetLanguageCode == nil)
+        #expect(settings.panelLayout == .vertical)
+        #expect(settings.translationPresets.isEmpty)
         #expect(settings.hotkey == .default)
     }
 
@@ -31,7 +34,9 @@ struct AppSettingsTests {
         settings.showDictionary = false
         settings.textSize = .large
         settings.debounce = .fast
-        settings.defaultDirection = .toEnglish
+        settings.defaultTargetLanguageCode = "en"
+        settings.panelLayout = .horizontal
+        settings.translationPresets = [TranslationPreset(sourceCode: "ja", targetCode: "zh-CN")]
         settings.hotkey = HotkeyConfig(keyCode: 0x0C, modifiers: 0x0800 | 0x0100)
 
         #expect(settings.appearance == .dark)
@@ -41,7 +46,9 @@ struct AppSettingsTests {
         #expect(!settings.showDictionary)
         #expect(settings.textSize == .large)
         #expect(settings.debounce == .fast)
-        #expect(settings.defaultDirection == .toEnglish)
+        #expect(settings.defaultTargetLanguageCode == "en")
+        #expect(settings.panelLayout == .horizontal)
+        #expect(settings.translationPresets.count == 1)
         #expect(settings.hotkey.description == "⌥⌘Q")
     }
 
@@ -101,6 +108,41 @@ struct AppSettingsTests {
         host.frame = NSRect(x: 0, y: 0, width: 580, height: 460)
         host.layoutSubtreeIfNeeded()
         #expect(host.fittingSize.width > 0)
+    }
+
+    @Test("面板布局缺省上下且可持久化切换")
+    func panelLayoutRoundTrip() throws {
+        var settings = try makeSettings()
+        #expect(settings.panelLayout == .vertical)
+        settings.panelLayout = .horizontal
+        #expect(settings.panelLayout == .horizontal)
+    }
+
+    @Test("常用方案 JSON 往返：源可空（自动检测）、目标必选")
+    func translationPresetsRoundTrip() throws {
+        var settings = try makeSettings()
+        #expect(settings.translationPresets.isEmpty)
+
+        let presets = [
+            TranslationPreset(sourceCode: "ja", targetCode: "zh-CN"),
+            TranslationPreset(sourceCode: nil, targetCode: "en"),
+        ]
+        settings.translationPresets = presets
+        // 同一 defaults 域读回，含 id 在内逐项一致。
+        #expect(settings.translationPresets == presets)
+        #expect(presets[0].displayName == "日本語 → 简体中文")
+        #expect(presets[1].displayName == "自动检测 → English")
+    }
+
+    @Test("支持语言表：代码、名称与系统识别映射")
+    func supportedLanguageTable() {
+        #expect(SupportedLanguage.allCases.map(\.code) == ["zh-CN", "zh-TW", "en", "ja", "ko", "fr", "de", "es", "ru", "it", "pt"])
+        #expect(SupportedLanguage.named("ja") == "日本語")
+        #expect(SupportedLanguage.named("xx") == "xx")
+        #expect(SupportedLanguage.code(for: .japanese) == "ja")
+        #expect(SupportedLanguage.code(for: .simplifiedChinese) == "zh-CN")
+        #expect(SupportedLanguage.en.voiceCode == "en-US")
+        #expect(SupportedLanguage.zhCN.voiceCode == "zh-CN")
     }
 
     @Test("缓存清空后退化为零")

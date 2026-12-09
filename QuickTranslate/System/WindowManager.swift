@@ -21,6 +21,12 @@ final class WindowManager: NSObject {
         self.translationService = translationService
         self.dictionaryService = dictionaryService
         super.init()
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handlePanelLayoutChange(_:)),
+            name: .panelLayoutDidChange,
+            object: nil
+        )
     }
 
     /// 性能测量：记录从触发显示到窗口真正上屏的耗时。
@@ -68,6 +74,8 @@ final class WindowManager: NSObject {
         }
         guard let panel else { return }
 
+        // 左右布局在窄窗口里两栏会被压到不可读：显示前先补足宽度（中心点随后由 position 保持居中）。
+        widenForHorizontalLayoutIfNeeded()
         position(panel)
         // 先重置内容再显示：窗口出现即空白可输入（Spotlight 行为），
         // 避免用户看到上一轮输入与译文的闪烁。
@@ -145,6 +153,27 @@ final class WindowManager: NSObject {
             object: panel
         )
         return panel
+    }
+
+    /// 布局切到左右时收到通知：面板可见时立即补足宽度。
+    @objc private func handlePanelLayoutChange(_ notification: Notification) {
+        widenForHorizontalLayoutIfNeeded()
+    }
+
+    /// 左右布局的最小舒适宽度：当前窗口窄于 600 时加宽到 680，中心点不变并夹紧到屏幕可见区。
+    private func widenForHorizontalLayoutIfNeeded() {
+        guard AppSettings().panelLayout == .horizontal,
+              let panel,
+              panel.frame.width < 600 else { return }
+        let targetWidth: CGFloat = 680
+        var frame = panel.frame
+        let delta = targetWidth - frame.width
+        frame.size.width = targetWidth
+        frame.origin.x -= delta / 2
+        if let visible = (panel.screen ?? NSScreen.main)?.visibleFrame {
+            frame.origin.x = min(max(frame.origin.x, visible.minX), max(visible.maxX - targetWidth, visible.minX))
+        }
+        panel.setFrame(frame, display: true)
     }
 
     /// 定位到鼠标所在屏幕中部偏上，类似 Spotlight。

@@ -10,13 +10,18 @@ import SwiftUI
 struct PaneLayout: Sendable, Equatable {
     static let sourceFractionKey = "paneLayout.sourceFraction"
     static let translationFractionKey = "paneLayout.translationFraction"
+    /// 左右布局下译文栏（左）的宽度比例，独立于上下布局的高度比例持久化。
+    static let horizontalTranslationFractionKey = "paneLayout.horizontalTranslationFraction"
 
     static let defaultSourceFraction: Double = 0.38
     static let defaultTranslationFraction: Double = 0.36
+    static let defaultHorizontalTranslationFraction: Double = 0.5
 
     static let minSourceHeight: CGFloat = 76
     static let minTranslationHeight: CGFloat = 76
     static let minDictionaryHeight: CGFloat = 72
+    static let minSourceWidth: CGFloat = 160
+    static let minTranslationWidth: CGFloat = 160
     static let dividerHeight: CGFloat = 14
 
     struct Heights: Sendable, Equatable {
@@ -97,6 +102,47 @@ struct PaneLayout: Sendable, Equatable {
         return Double(clamp(CGFloat(raw), min: CGFloat(minFraction), max: CGFloat(maxFraction)))
     }
 
+    /// 左右布局的宽度分配结果（译文在左、原文在右）。
+    struct Widths: Sendable, Equatable {
+        let translation: CGFloat
+        let source: CGFloat
+    }
+
+    /// 计算左右布局两栏实际宽度，保证和等于 `usableWidth`，极窄时按最小宽度等比收敛。
+    static func resolveWidths(
+        usableWidth: CGFloat,
+        translationFraction: Double
+    ) -> Widths {
+        let total = max(usableWidth, 0)
+        guard total > 0 else { return Widths(translation: 0, source: 0) }
+
+        let safe = CGFloat(sanitizedFraction(translationFraction, fallback: defaultHorizontalTranslationFraction))
+        let minSum = minTranslationWidth + minSourceWidth
+        if total <= minSum {
+            let scale = total / minSum
+            let translation = minTranslationWidth * scale
+            return Widths(translation: translation, source: total - translation)
+        }
+        let maxTranslation = total - minSourceWidth
+        let translation = clamp(safe * total, min: minTranslationWidth, max: maxTranslation)
+        return Widths(translation: translation, source: total - translation)
+    }
+
+    /// 基于拖拽起始比例与全局水平位移，计算新的译文栏宽度比例（左右布局）。
+    static func updatedHorizontalTranslationFraction(
+        startFraction: Double,
+        deltaX: CGFloat,
+        usableWidth: CGFloat
+    ) -> Double {
+        guard usableWidth > 0 else {
+            return sanitizedFraction(startFraction, fallback: defaultHorizontalTranslationFraction)
+        }
+        let minFraction = Double(minTranslationWidth / usableWidth)
+        let maxFraction = Double(max(usableWidth - minSourceWidth, minTranslationWidth) / usableWidth)
+        let raw = startFraction + Double(deltaX / usableWidth)
+        return Double(clamp(CGFloat(raw), min: CGFloat(minFraction), max: CGFloat(maxFraction)))
+    }
+
     /// 基于拖拽起始比例与全局竖直位移，计算新的译文栏比例（仅 3 栏模式使用）。
     static func updatedTranslationFraction(
         startFraction: Double,
@@ -121,19 +167,8 @@ struct PaneLayout: Sendable, Equatable {
     }
 }
 
-/// 翻译方向快捷循环（⌘L）：自动检测 → 译成英文 → 译成中文 → 自动检测。
+/// 词典音标展示辅助（方向循环逻辑在 TranslationViewModel.cycleTargetOverride）。
 enum DirectionCycle {
-    static func nextOverride(after current: String?) -> String? {
-        switch current {
-        case nil:
-            return "en"
-        case "en":
-            return "zh-CN"
-        default:
-            return nil
-        }
-    }
-
     /// 规范化音标展示：服务端返回裸音标（如 "həˈlō"）时包裹斜线。
     static func formattedPhonetic(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)

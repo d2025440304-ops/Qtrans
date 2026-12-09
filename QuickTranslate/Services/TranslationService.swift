@@ -30,18 +30,45 @@ struct TranslationService: Sendable {
     /// 翻译文本。
     /// - Parameters:
     ///   - text: 原文
-    ///   - targetLanguage: 目标语言 ISO 代码；nil 时根据检测结果自动选择
+    ///   - sourceLanguage: 锁定的源语言 ISO 代码；nil 时自动检测
+    ///   - targetLanguage: 目标语言 ISO 代码；nil 时依次考虑默认目标语言与自动规则
+    ///   - defaultTargetLanguage: 设置中的默认目标语言；与源语言相同则原样返回（不翻译）
     /// - Returns: 翻译结果（含延迟与检测到的源语言）
     /// - Throws: 网络/解析/空结果错误
-    func translate(text: String, targetLanguage: String? = nil) async throws -> TranslationResult {
+    func translate(text: String, sourceLanguage: String? = nil, targetLanguage: String? = nil,
+                   defaultTargetLanguage: String? = nil) async throws -> TranslationResult {
         try Task.checkCancellation()
         let start = Date()
-        let detected = detector.detect(text)
+        let detected = sourceLanguage ?? detector.detect(text)
         try Task.checkCancellation()
         // 短口语英文（如 "i love u"）检测可能返回 nil；
         // 只要不含中日韩字符就按英文处理，保证展开缩写且目标语言为中文。
         let effectiveSource: String? = detected ?? (Self.containsCJK(text) ? nil : "en")
-        let target = targetLanguage ?? Self.autoTarget(for: effectiveSource)
+        // 目标优先级：显式指定 > 默认目标语言 > 传统自动规则（英文→中文、其余→英文）。
+        // 默认目标与源语言相同时原样显示：文本已在目标语言里，再翻一遍只会添乱。
+        let isIdentity = targetLanguage == nil
+            && defaultTargetLanguage != nil
+            && effectiveSource == defaultTargetLanguage
+        let target: String
+        if let targetLanguage {
+            target = targetLanguage
+        } else if let defaultTargetLanguage {
+            target = defaultTargetLanguage
+        } else {
+            target = Self.autoTarget(for: effectiveSource)
+        }
+        if isIdentity {
+            return TranslationResult(
+                sourceText: text,
+                sourceLanguage: effectiveSource ?? "auto",
+                targetLanguage: target,
+                translatedText: text,
+                provider: provider.name,
+                latency: Date().timeIntervalSince(start),
+                timestamp: start,
+                dictionary: nil
+            )
+        }
         // 英文口语缩写先恢复成规范拼写，提升翻译质量；非英文输入不改动。
         let normalizedText = effectiveSource == "en" ? slangExpander.expand(text) : text
 

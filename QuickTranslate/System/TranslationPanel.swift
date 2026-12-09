@@ -80,4 +80,6 @@ extension Notification.Name {
     static let translationPanelDidBecomeKey = Notification.Name("TranslationPanelDidBecomeKey")
     /// 读取到前台应用选中文字（object 为文本），面板内容层据此自动填充翻译。
     static let selectionDidRead = Notification.Name("SelectionDidRead")
+    /// 面板布局切到左右时发出：窗口过窄时由 WindowManager 自动加宽。
+    static let panelLayoutDidChange = Notification.Name("PanelLayoutDidChange")
 }

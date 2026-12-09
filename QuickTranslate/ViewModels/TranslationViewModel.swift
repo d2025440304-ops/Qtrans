@@ -26,9 +26,14 @@ final class TranslationViewModel: ObservableObject {
     /// 当前翻译方向（如 "中文 -> English"）。
     @Published private(set) var directionText = "自动检测 · 中英互译"
 
-    /// 手动选择的目标语言；nil = 自动（中文->英文，英文->中文）。
+    /// 手动选择的目标语言；nil = 跟随设置中的默认目标语言（未设置时传统中英互译）。
     /// 手动方向优先于自动检测（Phase 7 设置页的前置能力）。
     @Published var targetLanguageOverride: String? = nil {
+        didSet { scheduleTranslation() }
+    }
+
+    /// 常用方案锁定的源语言；nil = 自动检测。仅由方案应用时设置。
+    @Published var sourceLanguageOverride: String? = nil {
         didSet { scheduleTranslation() }
     }
 
@@ -71,21 +76,52 @@ final class TranslationViewModel: ObservableObject {
         errorMessage = nil
         isLoading = false
         dictionary = nil
-        directionText = Self.pendingDirectionText(for: targetLanguageOverride)
+        directionText = Self.pendingDirectionText(
+            for: targetLanguageOverride,
+            defaultTarget: AppSettings().defaultTargetLanguageCode
+        )
     }
 
-    /// 恢复为设置中的默认方向（ADR-003 / Phase 7）。
+    /// 恢复为设置中的默认目标语言（nil = 自动）。
     /// 面板每次唤起时调用：上一轮会话内面板中的临时切换不跨唤起保留。
-    func applyDefaultDirection(_ direction: TranslationDirection) {
-        targetLanguageOverride = direction.targetOverride
+    func applyDefaultTarget(_ code: String?) {
+        targetLanguageOverride = code
+        sourceLanguageOverride = nil
     }
 
-    /// 结果未上屏时的方向占位文案：手动方向立即反映，自动模式待检测结果。
-    static func pendingDirectionText(for override: String?) -> String {
+    /// 应用一个常用方案：锁定源语言（可为自动）与目标语言。
+    func applyPreset(_ preset: TranslationPreset) {
+        sourceLanguageOverride = preset.sourceCode
+        targetLanguageOverride = preset.targetCode
+    }
+
+    /// 循环切换目标语言（⌘L）：自动 → 默认目标语言 → 英文 → 中文 → 自动（去重）。
+    func cycleTargetOverride() {
+        var options: [String?] = [nil]
+        if let code = AppSettings().defaultTargetLanguageCode, !options.contains(code) {
+            options.append(code)
+        }
+        for code in ["en", "zh-CN"] where !options.contains(code) {
+            options.append(code)
+        }
+        let current = targetLanguageOverride
+        let index = options.firstIndex(of: current) ?? 0
+        sourceLanguageOverride = nil
+        targetLanguageOverride = options[(index + 1) % options.count]
+    }
+
+    /// 结果未上屏时的方向占位文案：手动方向立即反映，自动跟随默认目标语言。
+    static func pendingDirectionText(for override: String?, defaultTarget: String? = nil) -> String {
+        guard let override else {
+            if let defaultTarget {
+                return "自动检测 → \(SupportedLanguage.named(defaultTarget))"
+            }
+            return "自动检测 · 中英互译"
+        }
         switch override {
-        case "en": "中文 → English"
-        case "zh-CN": "English → 中文"
-        default: "自动检测 · 中英互译"
+        case "en": return "中文 → English"
+        case "zh-CN": return "English → 中文"
+        default: return "自动检测 → \(SupportedLanguage.named(override))"
         }
     }
 
@@ -144,27 +180,22 @@ final class TranslationViewModel: ObservableObject {
     func speakResult() {
         guard !resultText.isEmpty else { return }
         let utterance = AVSpeechUtterance(string: resultText)
-        utterance.voice = AVSpeechSynthesisVoice(language: lastTargetLanguage == "zh-CN" ? "zh-CN" : "en-US")
+        let voiceCode = SupportedLanguage(rawValue: lastTargetLanguage)?.voiceCode ?? lastTargetLanguage
+        utterance.voice = AVSpeechSynthesisVoice(language: voiceCode)
         speechSynthesizer.stopSpeaking(at: .immediate)
         speechSynthesizer.speak(utterance)
     }
 
-    /// 生成用户可见的翻译方向文本。
+    /// 生成用户可见的翻译方向文本；源目标相同时标注原文（默认目标语言原样显示）。
     static func directionText(source: String, target: String) -> String {
-        "\(languageDisplayName(source)) → \(languageDisplayName(target))"
+        if source == target {
+            return "\(SupportedLanguage.named(target))（原文）"
+        }
+        let sourceName = source == "auto" ? "自动检测" : SupportedLanguage.named(source)
+        return "\(sourceName) → \(SupportedLanguage.named(target))"
     }
 
     // MARK: - Private
-
-    private static func languageDisplayName(_ code: String) -> String {
-        switch code {
-        case "en": return "English"
-        case "zh-CN": return "中文"
-        case "zh-TW": return "繁體中文"
-        case "auto": return "自动检测"
-        default: return code
-        }
-    }
 
     private func scheduleTranslation(skipDebounce: Bool = false) {
         task?.cancel()
@@ -186,6 +217,8 @@ final class TranslationViewModel: ObservableObject {
             ? .zero
             : (debounceOverride ?? AppSettings().debounce.duration)
         let targetOverride = targetLanguageOverride
+        let sourceOverride = sourceLanguageOverride
+        let defaultTarget = AppSettings().defaultTargetLanguageCode
         let generation = generation
         isLoading = true
         errorMessage = nil
@@ -199,7 +232,12 @@ final class TranslationViewModel: ObservableObject {
                 }
                 try Task.checkCancellation()
 
-                let result = try await service.translate(text: text, targetLanguage: targetOverride)
+                let result = try await service.translate(
+                    text: text,
+                    sourceLanguage: sourceOverride,
+                    targetLanguage: targetOverride,
+                    defaultTargetLanguage: defaultTarget
+                )
 
                 await MainActor.run { [weak self] in
                     // 在主线程校验代数：避免「快照 isCancelled 后又取消」的窗口
@@ -214,8 +252,9 @@ final class TranslationViewModel: ObservableObject {
                     self.isLoading = false
                     self.lastTargetLanguage = result.targetLanguage
                     // 译文与词典同源返回：先上屏，缺词典时才走兜底查询。
+                    // 源目标相同（默认语言原样显示）时不查词典，免得同语种释义误导。
                     self.dictionary = result.dictionary
-                    if result.dictionary?.isEmpty != false {
+                    if result.sourceLanguage != result.targetLanguage, result.dictionary?.isEmpty != false {
                         self.scheduleEnrichment(
                             text: text,
                             source: result.sourceLanguage,

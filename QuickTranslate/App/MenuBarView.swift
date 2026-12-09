@@ -3,7 +3,8 @@ import SwiftUI
 /// 菜单栏下拉菜单。
 struct MenuBarView: View {
     @EnvironmentObject private var appContext: AppContext
-    @AppStorage(AppSettings.defaultDirectionKey) private var defaultDirection: TranslationDirection = .auto
+    @AppStorage(AppSettings.defaultTargetLanguageKey)
+    private var defaultTargetCode: String = AppSettings().defaultTargetLanguageCode ?? ""
 
     var body: some View {
         if appContext.hotkeyError != nil {
@@ -21,9 +22,10 @@ struct MenuBarView: View {
             }
         }
 
-        Picker("默认方向", selection: $defaultDirection) {
-            ForEach(TranslationDirection.allCases, id: \.self) { direction in
-                Text(direction.displayName).tag(direction)
+        Picker("默认翻译语言", selection: $defaultTargetCode) {
+            Text("自动（中英互译）").tag("")
+            ForEach(SupportedLanguage.allCases) { language in
+                Text(language.displayName).tag(language.code)
             }
         }
 

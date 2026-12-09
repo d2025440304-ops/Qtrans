@@ -87,14 +87,39 @@ struct UIPolishTests {
         #expect(abs(transClamped - Double(maxTrans)) < 0.001)
     }
 
-    // MARK: - DirectionCycle & Phonetic
+    // MARK: - PaneLayout 左右宽度 & Phonetic
 
-    @Test("⌘L 翻译方向循环顺序：自动 → en → zh-CN → 自动")
-    func directionCycleOrder() {
-        #expect(DirectionCycle.nextOverride(after: nil) == "en")
-        #expect(DirectionCycle.nextOverride(after: "en") == "zh-CN")
-        #expect(DirectionCycle.nextOverride(after: "zh-CN") == nil)
-        #expect(DirectionCycle.nextOverride(after: "ja") == nil)
+    @Test("左右布局宽度分配：译文左、原文右，总宽守恒")
+    func resolveWidthsSumsToUsable() {
+        let widths = PaneLayout.resolveWidths(usableWidth: 800, translationFraction: 0.5)
+        #expect(abs(widths.translation + widths.source - 800) < 0.001)
+        #expect(abs(widths.translation - 400) < 0.001)
+        #expect(abs(widths.source - 400) < 0.001)
+    }
+
+    @Test("左右布局宽度分配：最小宽度钳制，极窄时等比收敛")
+    func resolveWidthsClampsToMinimums() {
+        let widths = PaneLayout.resolveWidths(usableWidth: 500, translationFraction: 0.9)
+        #expect(widths.translation <= 500 - PaneLayout.minSourceWidth)
+        #expect(widths.source >= PaneLayout.minSourceWidth)
+
+        let tiny = PaneLayout.resolveWidths(usableWidth: 160, translationFraction: 0.5)
+        #expect(abs(tiny.translation + tiny.source - 160) < 0.001)
+        #expect(tiny.translation >= 0 && tiny.source >= 0)
+    }
+
+    @Test("左右布局拖拽更新：位移换算与边界钳制")
+    func updatedHorizontalFractionClamps() {
+        let moved = PaneLayout.updatedHorizontalTranslationFraction(
+            startFraction: 0.5, deltaX: 100, usableWidth: 800
+        )
+        #expect(abs(moved - 0.625) < 0.001)
+
+        let clamped = PaneLayout.updatedHorizontalTranslationFraction(
+            startFraction: 0.5, deltaX: 10000, usableWidth: 800
+        )
+        let maxFraction = (800 - PaneLayout.minSourceWidth) / 800
+        #expect(abs(clamped - Double(maxFraction)) < 0.001)
     }
 
     @Test("音标格式化：裸音标包裹斜线，已有分隔符不重复包裹")
