@@ -1,0 +1,3 @@
+/* qt-type: the typing loop of the translation panel (assets/ui/qt-type/fragment.js). The panel itself
+   is drawn by the page's .qt styles. Its caret stands still: the loop's own motion is the typing. */
+[data-ui="qt-type"] .qt__caret { animation: none; }
