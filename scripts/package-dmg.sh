@@ -32,6 +32,8 @@ xcodebuild build \
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 cp -R "$APP" "$STAGE/"
+cp "$REPO_DIR/scripts/安装.command" "$STAGE/安装.command"
+chmod +x "$STAGE/安装.command"
 ln -s /Applications "$STAGE/Applications"
 
 mkdir -p "$OUT_DIR"

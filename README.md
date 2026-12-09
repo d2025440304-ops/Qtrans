@@ -46,7 +46,7 @@
 
 ## 快速开始
 
-**下载（未公证）**：[QuickTranslate-0.1.0-arm64.dmg](https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg)（macOS 26 及以上，Apple Silicon）。该构建未经 Apple 公证，第一次打开时请右键点击 App 选择「打开」确认一次，之后正常使用。
+**下载（未公证）**：[QuickTranslate-0.1.0-arm64.dmg](https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg)（macOS 26 及以上，Apple Silicon）。打开 DMG 后双击「安装.command」，选择安装到 /Applications（需管理员密码）或 ~/Applications（免密码），会自动覆盖旧版并启动；该构建未经 Apple 公证，手动打开 App 时请右键选择「打开」确认一次。
 
 **从源码构建**：
 
