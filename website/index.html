@@ -202,6 +202,8 @@
   font: 500 28px/1 var(--font-mono); color: var(--p-ink); }
 @media (min-width: 640px) and (max-width: 1279px) { .promise__keys kbd { width: 56px; height: 56px; font-size: 24px; border-radius: 12px; } }
 @media (max-width: 639px) {
+  /* a phone's statement stands centred in its screen, not stranded at the top */
+  #promise > .wrap { justify-content: center; }
   .promise__keys { margin-top: var(--s-6); gap: 8px; }
   .promise__keys kbd { width: 44px; height: 44px; border-radius: 10px; font-size: 20px; }
 }
@@ -266,6 +268,8 @@
   #features .qt__div { margin-top: 8px; }
   #features .qt__dict { gap: 8px; }
   #features .section-head .muted { display: none; }
+  /* the local-detection claim is core information, not desktop garnish: it stays on a phone */
+  #features .group .grid > article:nth-of-type(2) > p .only-desk { display: inline; }
   .qt-keys { padding: 6px 12px; }
   .qt-keys__row { height: 26px; }
   .qt-keys kbd { min-width: 24px; height: 22px; padding: 0 6px; }
@@ -290,7 +294,9 @@
 @media (min-width: 640px) and (max-width: 1023px) { #engine .frame { --ratio: 70%; } }
 @media (min-width: 640px) and (max-width: 1023px) and (min-aspect-ratio: 3/4) { #engine .frame { --ratio: 52%; } }
 @media (max-width: 639px) {
-  #engine .frame { --ratio: 112.7%; }
+  #engine .frame { --ratio: 100%; }
+  /* the race's own sentence stays on a phone: first answer wins, the rest are cancelled */
+  #engine .t-lead .only-desk { display: inline; }
   #engine .wrap > .grid { row-gap: var(--s-4); }
   #engine .frame { margin-top: var(--s-5) !important; }
   #engine .frame > .dg, #engine .wrap > .grid .link { display: none; }
@@ -373,6 +379,9 @@
   #build .facts { margin-top: var(--s-5); row-gap: var(--s-2); }
   #build .facts li { border-top: 0; padding-top: 0; }
   #build .facts span { display: none; }
+  /* the run's verdict line stands on a phone too: the proof is not desktop garnish */
+  #build .ui-term__ln.ui-term__done { display: block; height: auto; padding-block: 1px; white-space: pre-wrap; }
+  #build .ui-term__ln.ui-term__done > * { display: inline; overflow: visible; text-overflow: clip; }
 }
 
 /* ================================================================ the shorter copy: a phone, and a short
@@ -589,7 +598,7 @@
         <div class="grid">
           <article class="card card--row card--open span-6">
             <h3>用快捷键完成每一步</h3>
-            <p>⌃⌘M 唤起，Esc 关闭，⌘C 复制译文，<span class="only-desk">⌘↵ 立即翻译。全程不需要鼠标。</span></p>
+            <p>⌃⌘M 唤起，Esc 关闭，⌘C 复制译文。<span class="only-desk">⌘↵ 立即翻译，全程不需要鼠标。</span></p>
             <div class="panel">
               <div class="stage"><div class="at-rise fit" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:64px;--ay-sm:16px">
                 <div class="ui ui-panel qt-keys" role="img" aria-label="快捷键：⌃⌘M 唤起或关闭，Esc 关闭，⌘C 复制译文，⌘↵ 立即翻译">
