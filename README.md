@@ -46,7 +46,9 @@
 
 ## 快速开始
 
-目前没有安装包，需要从源码构建。
+**下载（未公证）**：[QuickTranslate-0.1.0-arm64.dmg](https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg)（macOS 26 及以上，Apple Silicon）。该构建未经 Apple 公证，第一次打开时请右键点击 App 选择「打开」确认一次，之后正常使用。
+
+**从源码构建**：
 
 **环境要求**
 
@@ -106,7 +108,7 @@ flowchart LR
 
 ## 现状与限制
 
-- 暂无安装包（DMG、公证在计划中）
+- DMG 未经 Apple 公证，首次打开需右键确认；正式公证版在计划中
 - 暂不支持截图或 OCR 翻译
 - 仅支持 macOS 26 及以上
 - 免费端点的可用性和译文质量不由本项目控制
