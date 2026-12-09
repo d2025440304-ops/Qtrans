@@ -1,0 +1,962 @@
+<!doctype html>
+<!--
+  Plan (design-taste-frontend 2.5.1)
+  kind: software (site-kind software): a macOS app, a developer tool.
+  deal: palette stone-blueprint (warm stone ground, blue accent; made for devtool), type schibsted
+        (Schibsted Grotesk + JetBrains Mono), radius soft; hero centred (dealt triptych, re-dealt once:
+        triptych is for a product with many outputs, QuickTranslate is one window); nav nav-centre,
+        footer footer-dark, close close-type, rhythm space, mark stack; buttons solid (dealt tonal,
+        re-dealt twice: tonal and pill fill the secondary button in a tone 1.18:1 off the stone ground).
+  effect: grain-gradient in the hero frame, held still (the window's story is the hero's one timed loop).
+  moments: cursor-spotlight (hero frame), letters-assemble (statement section). Section moments re-dealt:
+        liquid-type is out (one pointer effect a page, and the hero has cursor-spotlight), counter-rolls
+        is out (the brief has no proof figures), marquee-row is out (no row of words to carry).
+  grounds: none dealt at first (the dealer printed bg-mist for #select and bg-band for #faq; both are left out:
+        a soft ground centres its section and leaves the app-frame's .fill without height, the band
+        puts grain under the answers and its own min-height leaves the section short of a screen).
+        Later, at the owner's eye: the statement's type is set smaller than the moment's own clamp and the
+        hotkey's keycaps stand in the screen's far corner, so the screen reads as one thought, not a poster.
+  screens: hero 1 · select 1 · promise 1 · features 2 · engine 1 · scenarios 1 · build 1 · faq 1 · footer 1.
+  fonts: Schibsted Grotesk and JetBrains Mono are self-hosted (assets/fonts, latin subsets) instead of
+        the Google Fonts link start.mjs prints: the page must load where fonts.googleapis.com does not.
+-->
+<html lang="zh-CN" data-type="software" data-radius="soft" data-ground="sand" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QuickTranslate: macOS 上的即时翻译工具</title>
+<meta name="description" content="按下 ⌃⌘M，翻译窗口立刻出现在当前应用之上。选中的文字自动读入，四个翻译端点同时请求，先返回的结果直接上屏。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="QuickTranslate">
+<meta property="og:title" content="QuickTranslate: macOS 上的即时翻译工具">
+<meta property="og:description" content="按下 ⌃⌘M，翻译窗口立刻出现。选中的文字自动读入，四个翻译端点同时请求。">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#dfdedb">
+<link rel="canonical" href="https://d2025440304-ops.github.io/Qtrans/">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preload" href="assets/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+@font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url("assets/fonts/schibsted-grotesk-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 500; font-display: swap;
+  src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+:root {
+  --p-bg: #dfdedb; --p-surface: #d3d2ce; --p-ink: #26251e; --p-muted: #5a5850;
+  --p-accent: #2456d6; --p-accent-ink: #ffffff; --p-action: #2456d6; --p-action-ink: #ffffff;
+  --p-inv-bg: #26251e; --p-inv-surface: #313029; --p-inv-ink: #dfdedb; --p-inv-muted: #9e9d99;
+  --p-inv-accent: #dfdedb; --p-inv-accent-ink: #26251e; --p-inv-action: #dfdedb; --p-inv-action-ink: #26251e;
+  --font-display: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-text: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.042em;
+  --ly-scale: 0.98;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/terminal-run/fragment.css">
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/cursor-spotlight/moment.js">
+<link rel="modulepreload" href="assets/moments/letters-assemble/moment.js">
+<style>
+/* ================================================================ QuickTranslate's translation panel
+   (QuickTranslate/UI/TranslationView.swift), drawn as live HTML at its real sizes in its light
+   appearance: 22px padding, 26px corner, a 19px source, a 17px result, 11px pane titles, capsules. */
+.qt {
+  --qt-ink: #1c1c1e; --qt-ink-2: #56565b; --qt-ink-3: #6e6e73; --qt-ok: #15733d;
+  --qt-fill: rgba(255,255,255,.50); --qt-line: rgba(28,28,30,.08);
+  position: relative; width: 100%; padding: 22px; border-radius: 26px; text-align: left;
+  font-family: var(--font-text); color: var(--qt-ink);
+  background: linear-gradient(180deg, rgba(255,255,255,.74), rgba(255,255,255,.56));
+  -webkit-backdrop-filter: blur(40px) saturate(1.7); backdrop-filter: blur(40px) saturate(1.7);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 .5px rgba(28,28,30,.12),
+    0 34px 70px -28px rgba(48,40,24,.50), 0 10px 24px -12px rgba(48,40,24,.22);
+}
+.qt svg { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.qt__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.qt__dir { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 999px;
+  background: rgba(28,28,30,.06); box-shadow: inset 0 0 0 .5px rgba(28,28,30,.10);
+  font-size: 12px; font-weight: 600; line-height: 1; color: var(--qt-ink-2); white-space: nowrap; }
+.qt__dir svg { width: 9px; height: 9px; stroke-width: 2.6; }
+.qt__close { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: rgba(28,28,30,.06); box-shadow: inset 0 0 0 .5px rgba(28,28,30,.10); color: var(--qt-ink); }
+.qt__close svg { width: 11px; height: 11px; stroke-width: 2.8; }
+.qt__pane { margin-top: 14px; }
+.qt__label { display: flex; align-items: center; gap: 5px; height: 16px; font-size: 11px; font-weight: 600; line-height: 1; color: var(--qt-ink-2); }
+.qt__label svg { width: 11px; height: 11px; stroke-width: 2.2; }
+.qt__box { margin-top: 6px; padding: 12px; border-radius: 12px; background: var(--qt-fill); box-shadow: inset 0 0 0 .5px var(--qt-line); }
+.qt__src { min-height: 50px; font-size: 19px; line-height: 26px; }
+.qt__out { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; font-size: 17px; line-height: 24px; }
+.qt__res { flex: 1; min-width: 0; }
+.qt [hidden] { display: none !important; }
+.qt__ph { color: var(--qt-ink-3); }
+.qt__div { width: 44px; height: 3px; margin: 10px auto 0; border-radius: 99px; background: rgba(28,28,30,.18); }
+.qt__load { display: inline-flex; align-items: center; gap: 8px; height: 24px; font-size: 15px; font-weight: 500; color: var(--qt-ink-2); }
+.qt__load .ui-spin { width: 14px; height: 14px; }
+/* the steps of a story: the loading line leaves when the result arrives, the idle copy glyph when the copy lands */
+.qt__load:has(+ .qt__text:not(.is-off)) { display: none; }
+.qt__copy-idle:has(+ .qt__copy-done:not(.is-off)) { display: none; }
+.qt__copy { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border-radius: 999px;
+  background: rgba(28,28,30,.06); box-shadow: inset 0 0 0 .5px rgba(28,28,30,.10);
+  font-size: 12px; font-weight: 600; line-height: 1; color: var(--qt-ink-2); white-space: nowrap; }
+.qt__copy svg { width: 13px; height: 13px; }
+.qt__copy-done { display: inline-flex; align-items: center; gap: 4px; color: var(--qt-ok); }
+.qt__caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -0.16em; background: var(--qt-ink); animation: qt-caret 1s steps(1) infinite; }
+@keyframes qt-caret { 50% { opacity: 0; } }
+.qt__dict { display: grid; gap: 10px; }
+.qt__phon { font-size: 13px; font-weight: 500; line-height: 18px; color: var(--qt-ink-2); }
+.qt__sense { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; font-size: 14px; line-height: 20px; }
+.qt__pos { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: rgba(28,28,30,.06);
+  font-size: 11px; font-weight: 600; line-height: 1; color: var(--qt-ink-2); white-space: nowrap; }
+.qt__speak { justify-self: end; display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px;
+  background: rgba(28,28,30,.06); box-shadow: inset 0 0 0 .5px rgba(28,28,30,.10); color: var(--qt-ink-2); }
+.qt__speak svg { width: 13px; height: 13px; }
+.qt__grip { position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px; opacity: .34; }
+.qt__grip svg { width: 16px; height: 16px; stroke-width: 2.4; }
+@media (prefers-reduced-motion: reduce) { .qt__caret, .qt .ui-spin { animation: none; } }
+
+/* the hero's window: it runs on down into the frame's fade, so it reads as a window rising out of the ground */
+.hero__window .qt { min-height: 460px; }
+.hero__window > .loop-pause { bottom: auto; top: 12px; }
+@media (max-width: 1023px) { .hero__window .qt { min-height: 420px; } }
+/* a short desktop window (1024x768): the panel gives up padding and size so the result stands above the fade */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .hero__window > .ly-piece { top: 16px; }
+  .hero__window .qt { min-height: 380px; padding: 14px; }
+  .hero__window .qt__pane { margin-top: 10px; }
+  .hero__window .qt__box { padding: 10px; }
+  .hero__window .qt__src { min-height: 44px; font-size: 17px; line-height: 24px; }
+  .hero__window .qt__out { min-height: 42px; font-size: 15px; line-height: 22px; }
+}
+@media (max-width: 639px) {
+  .hero__window .qt { min-height: 0; padding: 14px; border-radius: 20px; }
+  .hero__window .qt__pane { margin-top: 10px; }
+  .hero__window .qt__box { padding: 10px; }
+  .hero__window .qt__src { min-height: 44px; font-size: 17px; line-height: 24px; }
+  .hero__window .qt__out { min-height: 42px; font-size: 15px; line-height: 22px; }
+}
+
+/* ================================================================ #select: the editor the panel floats over */
+.app.ui { position: relative; margin-top: var(--s-7); overflow: hidden; background: #1d1e21; color: #d9dbe0;
+  border: 1px solid rgba(28,28,30,.55); border-radius: var(--u-r, 12px); box-shadow: 0 1px 2px rgb(0 0 0 / .10), 0 24px 48px -28px rgb(38 37 30 / .55); }
+.app.ui::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, #1d1e21); pointer-events: none; z-index: 3; }
+.ed__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-bottom: 1px solid rgba(255,255,255,.07); background: #25262a; font-size: 13px; }
+.ed__dots { display: flex; gap: 7px; }
+.ed__dots i { width: 11px; height: 11px; border-radius: 50%; background: rgba(255,255,255,.16); }
+.ed__title { font-weight: 500; color: #e7e8eb; }
+.ed__meta { color: #8b8f97; }
+.ed__code { padding: 12px 0 28px; font: 13px/20px var(--font-mono); color: #cfd2d8; }
+.ed__ln > span { white-space: pre; }
+.ed__ln { display: flex; gap: 18px; padding: 0 18px; }
+.ed__ln > i { flex: none; width: 20px; text-align: right; font-style: normal; color: #848a94; }
+.ed__ln .c { color: #8d939c; }
+.ed__ln .k { color: #8fb3ea; }
+.ed__ln .t { color: #d9c08a; }
+.ed__ln .n { color: #c7a27c; }
+.ed__ln mark { background: rgba(86,134,255,.38); color: #fff; border-radius: 2px; box-shadow: 0 0 0 2px rgba(86,134,255,.38); }
+.ed__code--m { display: none; }
+.app .qt { position: absolute; z-index: 2; top: 72px; right: 56px; width: 440px;
+  background: linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.78)); }
+.app .qt__src, .app .qt__out { min-height: 0; }
+@media (max-width: 1023px) { .app .qt { right: 32px; width: 400px; } }
+/* a short desktop window (1024x768): the frame is shorter, so the file shows its first lines and the rest is left out */
+@media (min-width: 1024px) and (max-height: 860px) { .ed__x { display: none; } }
+@media (max-width: 639px) {
+  .ed__code--d { display: none; }
+  .ed__code--m { display: block; padding-bottom: 12px; font-size: 12px; }
+  .ed__ln { gap: 0; padding: 0 12px; }
+  .ed__ln > i { display: none; }
+  .app .qt { top: 152px; left: 12px; right: 12px; width: auto; padding: 14px; border-radius: 20px; }
+  .app .qt__pane { margin-top: 10px; }
+  .app .qt__box { padding: 10px; }
+  .app .qt__src { font-size: 17px; line-height: 24px; }
+  .app .qt__out { font-size: 15px; line-height: 22px; }
+}
+
+/* the statement assembles live: its letters fly into the line as the section rises (the dealt moment);
+   on a phone and under reduced motion the moment stands as written, per moments.md */
+/* the statement's type at a measured size (the moment's own clamp tops out too large at wide screens) */
+@media (min-width: 640px) { #promise .mo-la__type { font-size: clamp(56px, 9.5vw, 150px); } }
+/* the hotkey itself, set large in the screen's far corner: the statement's one visual counterweight */
+.promise__keys { margin-top: var(--s-8); display: flex; justify-content: flex-end; gap: 10px; font-family: var(--font-text); color: var(--ink); }
+.promise__keys kbd { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 14px; background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(28,28,30,.14), 0 2px 0 rgba(28,28,30,.16), 0 12px 22px -14px rgba(48,40,24,.40);
+  font: 500 28px/1 var(--font-mono); color: var(--p-ink); }
+@media (min-width: 640px) and (max-width: 1279px) { .promise__keys kbd { width: 56px; height: 56px; font-size: 24px; border-radius: 12px; } }
+@media (max-width: 639px) {
+  .promise__keys { margin-top: var(--s-6); gap: 8px; }
+  .promise__keys kbd { width: 44px; height: 44px; border-radius: 10px; font-size: 20px; }
+}
+
+/* ================================================================ #features: the four fragments */
+#features .panel { --p-h: 336px; }
+#features .qt__src, #features .qt__out { min-height: 0; }
+/* the two glass panels run 96px out through their panel's bottom, whatever height the row gives it */
+#features .stage > :is(.at-rise.fit, .at-corner) { display: flex; flex-direction: column; min-height: calc(100% + 96px); }
+#features .stage > :is(.at-rise.fit, .at-corner) > .qt { flex: 1 0 auto; width: min(440px, 100%); }
+#features .stage > .at-corner { right: var(--ax, 32px); }
+.qt-keys { padding: 16px; }
+.qt-keys__row { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; border-top: 1px solid var(--u-line); font-size: 13px; color: var(--u-text-2); }
+.qt-keys__row:first-child { border-top: 0; }
+.qt-keys__keys { display: inline-flex; gap: 5px; }
+.qt-keys kbd { display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 8px; border-radius: 7px;
+  font: 500 13px/1 var(--ui-mono, var(--font-mono)); color: var(--u-ink); background: var(--u-fill);
+  box-shadow: inset 0 0 0 1px var(--u-line), 0 1px 0 var(--u-line); }
+.qt-menu { width: 268px; padding: 6px; }
+.qt-menu__badge { display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 10px 6px; }
+.qt-menu__list { border-radius: 8px; background: var(--u-fill); box-shadow: inset 0 0 0 1px var(--u-line); padding: 5px; }
+.qt-menu__item { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 9px; border-radius: 6px; font-size: 13px; color: var(--u-text-2); }
+.qt-menu__item.is-on { background: var(--u-accent); color: var(--u-accent-ink); }
+.qt-menu__item svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.qt-menu__sep { height: 1px; margin: 5px 4px; background: var(--u-line); }
+/* a short desktop window (1024x768) and a tablet held upright: the two rows fill their screens, so each row's panels take the row's height */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  #features .group .panel { --p-h: 280px; flex: 0 0 var(--p-h); }
+  #features .wrap > .grid:last-child .panel { --p-h: 380px; flex: 0 0 var(--p-h); }
+  /* the dictionary card's last sense line sits on the panel's foot at this height: the window gives up a little padding and air so the line stands inside */
+  #features .wrap > .grid:last-child .qt { padding: 16px; }
+  #features .wrap > .grid:last-child .qt__pane { margin-top: 8px; }
+  #features .wrap > .grid:last-child .qt__box { padding: 10px 12px; }
+  #features .wrap > .grid:last-child .qt__dict { gap: 6px; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  #features .group .panel { --p-h: clamp(420px, calc(100vh - 505px), 760px); }
+  #features .wrap > .grid:last-child .panel { --p-h: clamp(420px, calc(100vh - 306px), 880px); }
+  /* the tall panels: the dictionary window takes the panel's height and its panes share it (the splitters the card is about), so no panel stands empty under the card */
+  #features .wrap > .grid:last-child > article:nth-of-type(2) .at-corner { height: calc(100% + 96px); }
+  #features .wrap > .grid:last-child > article:nth-of-type(2) .qt { display: flex; flex-direction: column; height: 100%; }
+  #features .wrap > .grid:last-child > article:nth-of-type(2) .qt__pane { flex: 1 1 auto; }
+  #features .wrap > .grid:last-child > article:nth-of-type(2) :is(.qt__head, .qt__div) { flex: none; }
+}
+@media (max-width: 639px) {
+  /* the first screen group ends inside its screen: the panels and the air above them give up a little */
+  #features .section-head { margin-bottom: 16px; }
+  #features .card h3 { margin-bottom: 6px; }
+  #features .card > p { margin-bottom: 8px; }
+  #features .card > .panel { margin-top: 16px; }
+  #features .group .panel { --p-h: 146px; }
+  #features .group .grid > article:nth-of-type(1) .panel { --p-h: 132px; }
+  #features .wrap > .grid:last-child .panel { --p-h: 310px; }
+  #features .stage > * { left: 16px; right: 16px; min-height: 0; }
+  #features .stage > .at-right { left: auto; }
+  #features .stage > * > .qt { flex: none; }
+  #features .qt { padding: 12px; border-radius: 20px; }
+  #features .qt__pane { margin-top: 8px; }
+  #features .qt__box { padding: 8px 10px; }
+  #features .qt__src { font-size: 17px; line-height: 24px; }
+  #features .qt__out { font-size: 15px; line-height: 22px; }
+  #features .qt__div { margin-top: 8px; }
+  #features .qt__dict { gap: 8px; }
+  #features .section-head .muted { display: none; }
+  .qt-keys { padding: 6px 12px; }
+  .qt-keys__row { height: 26px; }
+  .qt-keys kbd { min-width: 24px; height: 22px; padding: 0 6px; }
+  .qt-menu { width: 244px; padding: 4px; }
+  .qt-menu__badge { height: 30px; padding: 0 8px 4px; }
+  .qt-menu__item { height: 26px; }
+  .qt-menu__sep { margin: 3px 4px; }
+}
+
+/* ================================================================ #engine and #build: a frame across the wrap
+   (the kit's frame pads its ratio spacer; without padding the frame is exactly as tall as its ratio) */
+#engine .frame, #build .frame { padding: 0; }
+/* the diagram's pulse runs on its own cycle (diagram.js adds the pause disc; a phone holds the still);
+   its nodes change colour at once, so the pulse lands on its beat instead of trailing a transition */
+#engine .dg-node, #engine .dg-cap, #engine .dg-meta, #engine .dg-label, #engine .dg-sub { transition: none !important; }
+#engine .frame { --ratio: 34%; }
+.facts { margin-top: var(--s-7); }
+.facts li { border-top: 1px solid var(--line); padding-top: var(--s-3); font-size: var(--t-body); line-height: 1.55; color: var(--ink); }
+.facts b { display: block; font-weight: 500; }
+.facts span { display: block; color: var(--muted); }
+@media (min-width: 1024px) and (max-width: 1279px) { #engine .frame { --ratio: 28%; } }
+@media (min-width: 640px) and (max-width: 1023px) { #engine .frame { --ratio: 70%; } }
+@media (min-width: 640px) and (max-width: 1023px) and (min-aspect-ratio: 3/4) { #engine .frame { --ratio: 52%; } }
+@media (max-width: 639px) {
+  #engine .frame { --ratio: 112.7%; }
+  #engine .wrap > .grid { row-gap: var(--s-4); }
+  #engine .frame { margin-top: var(--s-5) !important; }
+  #engine .frame > .dg, #engine .wrap > .grid .link { display: none; }
+  /* the race as a list: the four endpoints side by side do not fit a phone's width */
+  .race { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 12px 16px; font-family: var(--font-text); color: var(--ink); font-size: 13px; line-height: 1.25; }
+  .race__step, .race__lanes span { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 32px; padding: 0 10px; border-radius: 10px; background: #fff;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 11%, transparent), 0 1px 2px rgb(0 0 0 / .05), 0 8px 18px -12px rgb(0 0 0 / .22); }
+  .race b { font-weight: 500; }
+  .race__step span, .race__lanes i { font-style: normal; font-size: 12px; color: var(--muted); }
+  .race__core { justify-self: center; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--ink); color: var(--p-inv-ink); font-weight: 500; }
+  .race__lanes { display: grid; gap: 6px; }
+  .facts { margin-top: var(--s-5); row-gap: var(--s-2); }
+  .facts li { border-top: 0; padding-top: 0; }
+}
+
+/* ================================================================ #scenarios: the window in three states */
+#scenarios .frame { --ratio: 80%; }
+#scenarios .stage > .at-corner { --ax: 56px; --ay: 56px; right: var(--ax); }
+#scenarios .qt { width: min(440px, 100%); min-height: 480px; }
+#scenarios .qt__src, #scenarios .qt__out { min-height: 0; }
+/* from 1280 the frame runs to the section's foot, so the window is as tall as a real one at that size and its three panes share the height */
+@media (min-width: 1280px) {
+  #scenarios .qt { min-height: 620px; display: flex; flex-direction: column; }
+  #scenarios .qt__pane { flex: 1 1 auto; }
+  #scenarios .qt__head, #scenarios .qt__div { flex: none; }
+}
+/* the three texts share one grid cell, so the column is as tall as the longest and a tab never resizes the section */
+#scenarios .panels { display: grid; }
+#scenarios .panels > [role="tabpanel"] { grid-area: 1 / 1; }
+#scenarios .panels > [role="tabpanel"][hidden] { display: block; visibility: hidden; }
+/* the selected tab takes the page's one filled colour, like the primary button */
+#scenarios .tab[aria-selected="true"], #scenarios .m-tab-ind { background: var(--action); border-color: var(--action); color: var(--action-ink); }
+@media (min-width: 1024px) and (max-width: 1279px) { #scenarios .frame { --ratio: 128%; } #scenarios .frame--fill { height: auto; } #scenarios .stage > .at-corner { --ax: 40px; --ay: 40px; } }
+@media (min-width: 640px) and (max-width: 1023px) {
+  #scenarios .grid { row-gap: var(--s-6); }
+  #scenarios .frame { --ratio: 66%; }
+  #scenarios .stage > .at-corner { --ax: 40px; --ay: 40px; height: calc(100% - 96px); }
+  #scenarios .qt { min-height: 0; display: flex; flex-direction: column; height: 100%; }
+  #scenarios .qt__pane { flex: 1 1 auto; }
+  #scenarios :is(.qt__head, .qt__div) { flex: none; }
+}
+@media (max-width: 639px) {
+  #scenarios .frame { --ratio: 92%; }
+  #scenarios .stage > .at-corner { --ax: 16px; --ay: 16px; }
+  #scenarios .qt { min-height: 0; padding: 12px; border-radius: 20px; }
+  #scenarios .qt__pane { margin-top: 6px; }
+  #scenarios .qt__box { padding: 8px 10px; }
+  #scenarios .qt__src { font-size: 17px; line-height: 24px; }
+  #scenarios .qt__out { font-size: 15px; line-height: 22px; }
+  #scenarios .qt__div { margin-top: 6px; }
+  #scenarios .qt__dict { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+  #scenarios .qt__sense { grid-column: 1 / -1; }
+  #scenarios .qt__speak { grid-column: 2; grid-row: 1; align-self: center; }
+}
+
+/* ================================================================ #build: the three commands, then the tests */
+#build .frame { --ratio: 37%; }
+#build .frame > .stage > .at-rise { --w: 780px; --ay: 32px; }
+#build .qt-term { width: 100%; }
+/* a terminal window: its lines sit at the top and the screen runs on below them */
+#build .ui-term__screen { height: 370px; }
+#build .ui-term__caret { animation: none; }
+#build .facts { margin-top: var(--s-6); }
+/* a short desktop window (1024x768) and the tablets: the long test lines go, the screen is shorter */
+@media (max-width: 1100px) { #build .qt-term__test { display: none; } }
+@media (min-width: 1024px) and (max-width: 1279px) { #build .frame { --ratio: 30%; } #build .frame > .stage > .at-rise { --ay: 24px; } #build .ui-term__screen { height: 160px; } }
+@media (min-width: 640px) and (max-width: 1023px) {
+  #build .frame { --ratio: 62%; }
+  #build .frame > .stage > .at-rise { --w: 100%; --ay: 24px; }
+  #build .ui-term__screen { height: 360px; }
+}
+@media (min-width: 640px) and (max-width: 1023px) and (min-aspect-ratio: 3/4) { #build .frame { --ratio: 47%; } #build .ui-term__screen { height: 230px; } }
+@media (max-width: 639px) {
+  #build .frame { --ratio: 92%; }
+  #build .frame > .stage > .at-rise { --w: 100%; --ay: 16px; }
+  #build .ui-term__screen { height: auto; }
+  #build .ui-term__ln:not(.qt-term__test) { display: block; height: auto; padding-block: 1px; white-space: pre-wrap; }
+  #build .ui-term__ln:not(.qt-term__test) > * { display: inline; overflow: visible; text-overflow: clip; }
+  #build .ui-term__typed { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #build .facts { margin-top: var(--s-5); row-gap: var(--s-2); }
+  #build .facts li { border-top: 0; padding-top: 0; }
+  #build .facts span { display: none; }
+}
+
+/* ================================================================ the shorter copy: a phone, and a short
+   desktop window (1024x768); the tablets keep the full answers */
+@media (max-width: 639px), (min-width: 1024px) and (max-width: 1100px) { .only-desk { display: none; } }
+@media (max-width: 639px) { .only-wide { display: none; } }
+@media (min-width: 640px) { .only-phone { display: none; } }
+/* ================================================================ the questions */
+.faq > .faq__item { padding-block: 20px; border-bottom: 0; }
+/* the permission the first answer asks for, as the row the reader turns on */
+.perm { margin-top: var(--s-6); max-width: 420px; padding: 12px 16px 16px; border-radius: 14px; background: #fff; font-family: var(--font-text); color: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 10%, transparent), 0 1px 2px rgb(0 0 0 / .05), 0 12px 28px -18px rgb(0 0 0 / .28); }
+.perm__title { margin-bottom: 8px; font-size: 13px; font-weight: 500; line-height: 18px; color: var(--muted); }
+.perm__row { display: flex; align-items: center; gap: 12px; height: 44px; }
+.perm__icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--p-accent); }
+.perm__icon .mark { width: 20px; height: 20px; background: #fff; }
+.perm__name { flex: 1; font-size: 15px; font-weight: 500; line-height: 20px; }
+.perm__switch { position: relative; flex: none; width: 38px; height: 22px; border-radius: 99px; background: var(--ink); }
+.perm__switch i { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
+.perm--item { display: none; }
+@media (max-width: 639px) {
+  .perm { margin-top: var(--s-4); padding: 12px 0 0; background: none; box-shadow: none; border: 0; border-radius: 0; }
+  .perm__title { display: none; }
+  .perm__row { height: 44px; }
+  .perm__icon { width: 28px; height: 28px; }
+  #faq .section-head { margin-bottom: var(--s-4); }
+}
+/* the questions: airy on the tall tablets, so the section fills its screen; there the row sits under the answer it belongs to */
+@media (min-width: 1024px) and (max-width: 1279px) { .faq > .faq__item { padding-block: 8px; } }
+@media (min-width: 640px) and (max-width: 1023px) {
+  .perm--item { display: none; }
+  .only-wide { display: none; }
+  .faq > .faq__item { padding-block: 20px; }
+  /* the side permission card stands in the stacked column: narrow enough to stay a small boxed card */
+  .perm--side { max-width: 330px; }
+}
+@media (min-width: 640px) and (max-width: 1023px) and (min-aspect-ratio: 3/4) { .faq > .faq__item { padding-block: 6px; } }
+@media (max-width: 639px) {
+  .faq > .faq__item { padding-block: 12px; }
+  #contact .closing__links .footer__col:not(:last-child) { display: none; }
+  #contact .closing__links { gap: var(--s-2); }
+  #contact .closing__links > .grid { row-gap: var(--s-2); }
+}
+/* ================================================================ the nav: a phone and a tablet keep the button; from the
+   desktop the hero carries the action and the bar shows a quiet link to the repository; the link of the
+   section on screen is marked as the visitor scrolls */
+.nav__gh { display: none; }
+@media (min-width: 1000px) {
+  .nav__actions > .btn { display: none; }
+  .nav__gh { display: inline-flex; }
+}
+/* ================================================================ the close on a tall tablet: the screen is
+   taller than the close is wide, so its heading and button take their full size and the row breathes */
+@media (min-width: 640px) and (max-width: 1023px) {
+  #contact .closing__cta { gap: var(--s-8); }
+  #contact .closing__cta h2 { font-size: clamp(52px, 8vw, 72px); line-height: 1.08; }
+  #contact .closing__cta > .btn--xl { min-height: 88px; }
+}
+</style>
+</head>
+<body>
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">跳到主要内容<span class="sr-only"> (Skip to content)</span></a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>QuickTranslate</a>
+    <nav class="nav__links" aria-label="主导航">
+      <div class="nav__item"><a class="nav__link" href="#features">功能</a></div>
+      <div class="nav__item"><a class="nav__link" href="#engine">翻译引擎</a></div>
+      <div class="nav__item"><a class="nav__link" href="#scenarios">使用场景</a></div>
+      <div class="nav__item"><a class="nav__link" href="#build">构建</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq">常见问题</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="https://github.com/d2025440304-ops/Qtrans">获取源码</a>
+      <a class="nav__link nav__gh" href="https://github.com/d2025440304-ops/Qtrans">GitHub</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="菜单"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO: the window rising out of a lit frame; its story (the question, the work, the answer, the copy) is the page's one timed loop -->
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <p class="hero-notice">macOS 26 及以上</p>
+        <h1 id="hero-h">QuickTranslate：<br>macOS <span style="white-space:nowrap">即时翻译工具</span></h1>
+        <p class="hero__lead">看到不认识的英文，按 ⌃⌘M，翻译窗口立刻出现。<br>选中的文字自动读入，四个翻译端点同时请求，先返回的结果上屏。</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="https://github.com/d2025440304-ops/Qtrans">获取源码<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#engine">查看翻译引擎</a>
+        </div>
+      </div>
+      <div class="hero__window" data-fx="grain-gradient" data-fx-seed="7" data-fx-params='{"speed":0,"grainMotion":0}' data-ui-pause-host data-moment="cursor-spotlight" data-moment-opts='{"rest":[0.88,0.22],"radius":460}'>
+        <div class="ly-piece qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 How does virtual memory work?，译文“虚拟内存是如何工作的？”">
+          <div class="qt__head" aria-hidden="true">
+            <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
+            <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+          </div>
+          <div class="qt__pane" aria-hidden="true">
+            <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M15 12H3m14 6H3M21 6H3"/></svg>原句</div>
+            <div class="qt__box qt__src">How does virtual memory work?<i class="qt__caret"></i></div>
+          </div>
+          <div class="qt__div" aria-hidden="true"></div>
+          <div class="qt__pane" data-ly-steps="900" data-ly-hold="2400" aria-hidden="true">
+            <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092a10 10 0 1 0-4.777-4.719"/></svg>译文</div>
+            <div class="qt__box qt__out">
+              <span class="qt__res">
+                <span class="qt__load" data-step><i class="ui-spin"></i>翻译中…</span>
+                <span class="qt__text" data-step>虚拟内存是如何工作的？</span>
+              </span>
+              <span class="qt__copy"><span class="qt__copy-idle"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span><span class="qt__copy-done" data-step><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>已复制</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- SELECT: the product on the thing it works on, the text being read -->
+  <section class="section" id="select" aria-labelledby="select-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5"><h2 id="select-h">选中的文字直接进入翻译窗口</h2></div>
+        <div class="span-6 start-7 stack-4">
+          <p class="t-lead">在浏览器或编辑器里选中一段英文，按 ⌃⌘M，QuickTranslate 读取选中的内容并填进输入框，译文随即出现。不切换应用，不抢焦点。</p>
+          <a class="link" href="#faq-access">查看权限说明</a>
+        </div>
+      </div>
+      <div class="app ui fill" data-ui-pause-host>
+        <div class="ed" role="img" aria-label="代码编辑器 buffer.h：第 3 行的 Memory management 被选中">
+          <div class="ed__bar"><span class="ed__dots"><i></i><i></i><i></i></span><span class="ed__title">buffer.h</span><span class="ed__meta">Qtrans</span></div>
+          <div class="ed__code ed__code--d">
+<div class="ed__ln"><i>1</i><span><span class="c">// buffer.h — a growable byte buffer for the network layer</span></span></div>
+<div class="ed__ln"><i>2</i><span><span class="c">//</span></span></div>
+<div class="ed__ln"><i>3</i><span><span class="c">// The buffer owns its storage. <mark>Memory management</mark> is handled by the</span></span></div>
+<div class="ed__ln"><i>4</i><span><span class="c">// allocator below, so callers never free the data themselves.</span></span></div>
+<div class="ed__ln"><i>5</i><span><span class="k">#pragma</span> once</span></div>
+<div class="ed__ln"><i>6</i><span></span></div>
+<div class="ed__ln"><i>7</i><span><span class="k">#include</span> <span class="t">&lt;cstddef&gt;</span></span></div>
+<div class="ed__ln"><i>8</i><span><span class="k">#include</span> <span class="t">&lt;cstdint&gt;</span></span></div>
+<div class="ed__ln"><i>9</i><span><span class="k">#include</span> <span class="t">&lt;memory&gt;</span></span></div>
+<div class="ed__ln"><i>10</i><span></span></div>
+<div class="ed__ln"><i>11</i><span><span class="k">class</span> <span class="t">Buffer</span> {</span></div>
+<div class="ed__ln"><i>12</i><span> <span class="k">public</span>:</span></div>
+<div class="ed__ln"><i>13</i><span>  <span class="k">explicit</span> <span class="t">Buffer</span>(<span class="t">std</span>::<span class="t">size_t</span> capacity = <span class="n">4096</span>);</span></div>
+<div class="ed__ln"><i>14</i><span></span></div>
+<div class="ed__ln ed__x"><i>15</i><span>  <span class="k">void</span> reserve(<span class="t">std</span>::<span class="t">size_t</span> n);</span></div>
+<div class="ed__ln ed__x"><i>16</i><span>  <span class="k">void</span> append(<span class="k">const void</span>* data, <span class="t">std</span>::<span class="t">size_t</span> len);</span></div>
+<div class="ed__ln ed__x"><i>17</i><span>  <span class="k">const</span> <span class="t">std</span>::<span class="t">uint8_t</span>* data() <span class="k">const noexcept</span> { <span class="k">return</span> data_.get(); }</span></div>
+<div class="ed__ln ed__x"><i>18</i><span>  <span class="t">std</span>::<span class="t">size_t</span> size() <span class="k">const noexcept</span> { <span class="k">return</span> size_; }</span></div>
+<div class="ed__ln ed__x"><i>19</i><span></span></div>
+<div class="ed__ln ed__x"><i>20</i><span> <span class="k">private</span>:</span></div>
+<div class="ed__ln ed__x"><i>21</i><span>  <span class="t">std</span>::<span class="t">unique_ptr</span>&lt;<span class="t">std</span>::<span class="t">uint8_t</span>[]&gt; data_;</span></div>
+<div class="ed__ln ed__x"><i>22</i><span>  <span class="t">std</span>::<span class="t">size_t</span> size_ = <span class="n">0</span>;</span></div>
+<div class="ed__ln ed__x"><i>23</i><span>  <span class="t">std</span>::<span class="t">size_t</span> capacity_ = <span class="n">0</span>;</span></div>
+<div class="ed__ln ed__x"><i>24</i><span>};</span></div>
+          </div>
+          <div class="ed__code ed__code--m">
+<div class="ed__ln"><span><span class="c">// buffer.h</span></span></div>
+<div class="ed__ln"><span><span class="c">//</span></span></div>
+<div class="ed__ln"><span><span class="c">// The buffer owns its storage:</span></span></div>
+<div class="ed__ln"><span><span class="c">// <mark>Memory management</mark> is handled by</span></span></div>
+<div class="ed__ln"><span><span class="c">// the allocator below.</span></span></div>
+<div class="ed__ln"><span><span class="k">#pragma</span> once</span></div>
+<div class="ed__ln"><span></span></div>
+<div class="ed__ln"><span><span class="k">class</span> <span class="t">Buffer</span> {</span></div>
+<div class="ed__ln"><span> <span class="k">public</span>:</span></div>
+<div class="ed__ln"><span>  <span class="k">void</span> reserve(<span class="t">std</span>::<span class="t">size_t</span> n);</span></div>
+          </div>
+        </div>
+        <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 Memory management，译文“内存管理”">
+          <div class="qt__head" aria-hidden="true">
+            <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
+            <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+          </div>
+          <div class="qt__pane" aria-hidden="true">
+            <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M15 12H3m14 6H3M21 6H3"/></svg>原句</div>
+            <div class="qt__box qt__src">Memory management</div>
+          </div>
+          <div class="qt__div" aria-hidden="true"></div>
+          <div class="qt__pane" data-ly-steps="900" data-ly-hold="2600" aria-hidden="true">
+            <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092a10 10 0 1 0-4.777-4.719"/></svg>译文</div>
+            <div class="qt__box qt__out">
+              <span class="qt__res">
+                <span class="qt__load" data-step><i class="ui-spin"></i>翻译中…</span>
+                <span class="qt__text" data-step>内存管理</span>
+              </span>
+              <span class="qt__copy"><span class="qt__copy-idle"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROMISE: the product's own goal (docs/PRODUCT.md §2), one statement set very large -->
+  <section class="section" id="promise" data-moment="letters-assemble" data-statement aria-labelledby="promise-h">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="promise-h">按一下，<br>就出来。</h2>
+      <p class="mo-la__sub">译文出现在当前窗口之上，光标已经在输入框里，接着打字就行。</p>
+      <div class="promise__keys ui" aria-hidden="true"><kbd>⌃</kbd><kbd>⌘</kbd><kbd>M</kbd></div>
+    </div>
+  </section>
+
+  <!-- FEATURES: four details of the window, two screens -->
+  <section class="section g2" id="features" aria-labelledby="features-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head section-head--row">
+          <div><h2 id="features-h">翻译窗口的四个细节。 <span class="muted"><span style="white-space:nowrap">速度、键盘和方向</span>都按原生习惯来。</span></h2></div>
+          <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/PRODUCT.md">阅读产品文档</a>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>用快捷键完成每一步</h3>
+            <p>⌃⌘M 唤起，Esc 关闭，⌘C 复制译文，<span class="only-desk">⌘↵ 立即翻译。全程不需要鼠标。</span></p>
+            <div class="panel">
+              <div class="stage"><div class="at-rise fit" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:64px;--ay-sm:16px">
+                <div class="ui ui-panel qt-keys" role="img" aria-label="快捷键：⌃⌘M 唤起或关闭，Esc 关闭，⌘C 复制译文，⌘↵ 立即翻译">
+                  <div class="qt-keys__row"><span class="qt-keys__keys"><kbd>⌃</kbd><kbd>⌘</kbd><kbd>M</kbd></span><span>唤起或关闭</span></div>
+                  <div class="qt-keys__row"><span class="qt-keys__keys"><kbd>Esc</kbd></span><span>关闭</span></div>
+                  <div class="qt-keys__row"><span class="qt-keys__keys"><kbd>⌘</kbd><kbd>C</kbd></span><span>复制译文</span></div>
+                  <div class="qt-keys__row"><span class="qt-keys__keys"><kbd>⌘</kbd><kbd>↵</kbd></span><span>立即翻译</span></div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>自动判断中英方向</h3>
+            <p>英文译成中文，中文译成英文。<span class="only-desk">语言检测在本地完成，不发网络请求，也可以在窗口左上角手动固定方向。</span></p>
+            <div class="panel">
+              <div class="stage"><div class="at-right" style="--ax:64px;--ay:calc(100% - 248px);--ay-sm:16px">
+                <div class="ui ui-panel qt-menu" role="img" aria-label="翻译方向菜单：自动检测（中英互译）、翻译成 English、翻译成 中文">
+                  <div class="qt-menu__badge"><span class="qt__dir" style="background:var(--u-fill);box-shadow:inset 0 0 0 1px var(--u-line)">自动检测 · 中英互译<svg viewBox="0 0 24 24" style="width:9px;height:9px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span></div>
+                  <div class="qt-menu__list">
+                    <div class="qt-menu__item is-on"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>自动检测（中英互译）</div>
+                    <div class="qt-menu__sep"></div>
+                    <div class="qt-menu__item">翻译成 English</div>
+                    <div class="qt-menu__item">翻译成 中文</div>
+                  </div>
+                </div>
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>边输入边翻译</h3>
+          <p>停止输入 250 毫秒后开始翻译，新输入会取消上一次请求。<span class="only-desk">粘贴和选中的文字跳过等待。</span></p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:440px;--ax:max(24px, 50% - 220px);--ay:48px;--ay-sm:16px" data-ui-loop>
+              <div class="qt" data-ui="qt-type" role="img" aria-label="QuickTranslate 翻译窗口：输入 What is a race condition?，译文“什么是竞争条件？”">
+                <div class="qt__head" aria-hidden="true">
+                  <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
+                  <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+                </div>
+                <div class="qt__pane" aria-hidden="true">
+                  <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M15 12H3m14 6H3M21 6H3"/></svg>原句</div>
+                  <div class="qt__box qt__src"><span data-qt-typed>What is a race condition?</span><i class="qt__caret"></i></div>
+                </div>
+                <div class="qt__div" aria-hidden="true"></div>
+                <div class="qt__pane" aria-hidden="true">
+                  <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092a10 10 0 1 0-4.777-4.719"/></svg>译文</div>
+                  <div class="qt__box qt__out"><span class="qt__res"><span class="qt__ph" data-qt-ph hidden>输入后自动翻译</span><span class="qt__load" data-qt-load hidden><i class="ui-spin"></i>翻译中…</span><span data-qt-out>什么是竞争条件？</span></span></div>
+                </div>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>拖动调整面板</h3>
+          <p>拖动分隔条改变原句、译文和词典卡片的高度，<span class="only-desk">拖四角缩放整个窗口。</span></p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-corner" style="--ax:32px;--ay:48px;--ay-sm:16px">
+              <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口的三个区域：原句、译文、词典卡片，之间有可拖动的分隔条">
+                <div class="qt__head" aria-hidden="true">
+                  <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
+                  <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+                </div>
+                <div class="qt__pane" aria-hidden="true">
+                  <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M15 12H3m14 6H3M21 6H3"/></svg>原句</div>
+                  <div class="qt__box qt__src">buffer</div>
+                </div>
+                <div class="qt__div" aria-hidden="true"></div>
+                <div class="qt__pane" aria-hidden="true">
+                  <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092a10 10 0 1 0-4.777-4.719"/></svg>译文</div>
+                  <div class="qt__box qt__out"><span class="qt__res">缓冲</span></div>
+                </div>
+                <div class="qt__div" aria-hidden="true"></div>
+                <div class="qt__pane" aria-hidden="true">
+                  <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>词典卡片</div>
+                  <div class="qt__box qt__dict">
+                    <div class="qt__phon">ˈbəfər</div>
+                    <div class="qt__sense"><span class="qt__pos">名词</span><span>缓冲；缓冲器；缓和</span></div>
+                  </div>
+                </div>
+                <span class="qt__grip" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10l-5 5l5 5"/></svg></span>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENGINE: one input into four lanes, the first answer wins -->
+  <section class="section" id="engine" aria-labelledby="engine-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5"><h2 id="engine-h">四个端点同时请求，<br>先返回的胜出</h2></div>
+        <div class="span-6 start-7 stack-4">
+          <p class="t-lead">QuickTranslate 同时把文字发给 ldfy、Google、Google Mobile 和 MyMemory。<span class="only-desk">任何一条先成功，结果立刻上屏，其余请求随即取消。</span></p>
+          <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/ARCHITECTURE.md">阅读架构文档</a>
+        </div>
+      </div>
+      <div class="frame" style="margin-top:var(--s-7)">
+        <div class="dg" data-diagram='{"layout":"lanes","alt":"原文经过竞速，同时发往 ldfy、Google、Google Mobile 和 MyMemory，先返回的结果成为译文。","input":{"label":"原文","icon":"ui:file-text","sub":"语言已检测","kindCompact":"pill"},"core":{"label":"竞速","icon":"ui:zap"},"lanes":[{"label":"ldfy","icon":"ui:key-round","meta":"Keychain","kindCompact":"pill"},{"label":"Google","icon":"ui:globe","meta":"免 Key","kindCompact":"pill"},{"label":"Google Mobile","icon":"ui:smartphone","meta":"免 Key","kindCompact":"pill"},{"label":"MyMemory","icon":"ui:cloud","meta":"每日配额","kindCompact":"pill"}],"output":{"label":"译文","icon":"ui:check","done":true,"kindCompact":"pill"}}'></div>
+      </div>
+      <ol class="race only-phone ui" role="img" aria-label="原文经过竞速，同时发往 ldfy、Google、Google Mobile 和 MyMemory，先返回的结果成为译文。">
+        <li class="race__step"><b>原文</b><span>语言已检测</span></li>
+        <li class="race__core">竞速</li>
+        <li class="race__lanes">
+          <span><b>ldfy</b><i>Keychain</i></span>
+          <span><b>Google</b><i>免 Key</i></span>
+          <span><b>Google Mobile</b><i>免 Key</i></span>
+          <span><b>MyMemory</b><i>每日配额</i></span>
+        </li>
+        <li class="race__step"><b>译文</b><span>先返回的胜出</span></li>
+      </ol>
+      <ul class="grid facts">
+        <li class="span-4">失败的端点冷却 60 秒，期间不再参与竞速。</li>
+        <li class="span-4">冷却期满自动重新试探，切换网络或 VPN 不用重启。</li>
+        <li class="span-4">全部端点都在冷却时放行全部。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SCENARIOS: the same window, three kinds of input -->
+  <section class="section" id="scenarios" aria-labelledby="scenarios-h">
+    <div class="wrap">
+      <div class="grid grid--top fill">
+        <div class="span-5">
+          <div class="section-head">
+            <h2 id="scenarios-h">翻译窗口的三种用法</h2>
+            <p>同一个窗口，根据输入给出不同的结果。</p>
+          </div>
+          <div class="stack-4">
+            <div class="tabs" role="tablist" aria-label="翻译窗口的用法">
+              <button class="tab" type="button" role="tab" id="tab-1" aria-controls="panel-1 screen-1" aria-selected="true">查单词</button>
+              <button class="tab" type="button" role="tab" id="tab-2" aria-controls="panel-2 screen-2" aria-selected="false" tabindex="-1">读文档</button>
+              <button class="tab" type="button" role="tab" id="tab-3" aria-controls="panel-3 screen-3" aria-selected="false" tabindex="-1">聊口语</button>
+            </div>
+            <div class="panels">
+              <div class="stack-4" id="panel-1" role="tabpanel" aria-labelledby="tab-1">
+                <p class="t-lead">输入单个单词，译文下方会出现词典卡片：音标、按词性分组的释义，还能用系统语音朗读。<span class="only-desk">卡片在译文上屏之后才加载，不拖慢翻译。</span></p>
+                <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/DECISIONS.md">阅读决策记录</a>
+              </div>
+              <div class="stack-4" id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden>
+                <p class="t-lead">技术文档里的术语和代码保持原样。Use std::vector to manage dynamic arrays. 译为“使用 std::vector 管理动态数组。”</p>
+                <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/Tests/Fixtures/translation_cases.json">查看测试语料</a>
+              </div>
+              <div class="stack-4" id="panel-3" role="tabpanel" aria-labelledby="tab-3" hidden>
+                <p class="t-lead">u、thx、brb 这类缩写先还原成规范拼写，再送去翻译。thx for the review, brb 译为“感谢您的评论，马上回来”。</p>
+                <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/QuickTranslate/Services/SlangExpander.swift">查看缩写词表</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="frame frame--split frame--lit frame--fill span-6 start-7">
+          <div class="stage" role="img" aria-label="QuickTranslate 翻译窗口的三种状态：查单词时显示词典卡片，读文档时保留代码，聊口语时先还原缩写">
+            <div class="at-corner" id="screen-1">
+              <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 buffer，译文“缓冲”，词典卡片显示音标 ˈbəfər 和名词释义“缓冲；缓冲器；缓和”">
+                <div class="qt__head" aria-hidden="true">
+                  <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
+                  <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+                </div>
+                <div class="qt__pane" aria-hidden="true">
+                  <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M15 12H3m14 6H3M21 6H3"/></svg>原句</div>
+                  <div class="qt__box qt__src">buffer</div>
+                </div>
+                <div class="qt__div" aria-hidden="true"></div>
+                <div class="qt__pane" aria-hidden="true">
+                  <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092a10 10 0 1 0-4.777-4.719"/></svg>译文</div>
+                  <div class="qt__box qt__out"><span class="qt__res">缓冲</span><span class="qt__copy"><span class="qt__copy-idle"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span></span></div>
+                </div>
+                <div class="qt__div" aria-hidden="true"></div>
+                <div class="qt__pane" data-ly-steps="700" data-ly-hold="2600" aria-hidden="true">
+                  <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>词典卡片</div>
+                  <div class="qt__box qt__dict" data-step>
+                    <div class="qt__phon">ˈbəfər</div>
+                    <div class="qt__sense"><span class="qt__pos">名词</span><span>缓冲；缓冲器；缓和</span></div>
+                    <span class="qt__speak"><svg viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298zM16 9a5 5 0 0 1 0 6m3.364 3.364a9 9 0 0 0 0-12.728"/></svg></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="at-corner" id="screen-2" hidden>
+              <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 Use std::vector to manage dynamic arrays.，译文“使用 std::vector 管理动态数组。”">
+                <div class="qt__head" aria-hidden="true">
+                  <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
+                  <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+                </div>
+                <div class="qt__pane" aria-hidden="true">
+                  <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M15 12H3m14 6H3M21 6H3"/></svg>原句</div>
+                  <div class="qt__box qt__src">Use std::vector to manage dynamic arrays.</div>
+                </div>
+                <div class="qt__div" aria-hidden="true"></div>
+                <div class="qt__pane" aria-hidden="true">
+                  <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092a10 10 0 1 0-4.777-4.719"/></svg>译文</div>
+                  <div class="qt__box qt__out"><span class="qt__res">使用 std::vector 管理动态数组。</span><span class="qt__copy"><span class="qt__copy-idle"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="at-corner" id="screen-3" hidden>
+              <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 thx for the review, brb，译文“感谢您的评论，马上回来”">
+                <div class="qt__head" aria-hidden="true">
+                  <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
+                  <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+                </div>
+                <div class="qt__pane" aria-hidden="true">
+                  <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M15 12H3m14 6H3M21 6H3"/></svg>原句</div>
+                  <div class="qt__box qt__src">thx for the review, brb</div>
+                </div>
+                <div class="qt__div" aria-hidden="true"></div>
+                <div class="qt__pane" aria-hidden="true">
+                  <div class="qt__label"><svg viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092a10 10 0 1 0-4.777-4.719"/></svg>译文</div>
+                  <div class="qt__box qt__out"><span class="qt__res">感谢您的评论，马上回来</span><span class="qt__copy"><span class="qt__copy-idle"><svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUILD: the three commands, then the test run -->
+  <section class="section" id="build" aria-labelledby="build-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5"><h2 id="build-h">从源码构建</h2></div>
+        <div class="span-6 start-7 stack-4">
+          <p class="t-lead">克隆仓库，用 Xcode 打开工程，按 ⌘R 运行。应用常驻菜单栏，没有 Dock 图标，第一次按 ⌃⌘M 就能唤起窗口。</p>
+          <a class="link" href="https://github.com/d2025440304-ops/Qtrans#readme">阅读 README</a>
+        </div>
+      </div>
+      <div class="frame frame--lit" style="margin-top:var(--s-6)">
+        <div class="stage"><div class="at-rise fit">
+          <div class="ui ui-panel ui-term qt-term" role="img" aria-label="终端：克隆仓库，进入目录，打开工程，运行测试，82 个测试全部通过">
+            <div class="ui-term__head">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-term__title">zsh</span>
+              <span class="ui-spacer"></span>
+              <span class="ui-meta">Qtrans</span>
+            </div>
+            <div class="ui-term__screen">
+              <div class="ui-term__track">
+                <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~</span><span class="ui-term__sig">$</span><span class="ui-term__typed">git clone https://github.com/d2025440304-ops/Qtrans.git</span></div>
+                <div class="ui-term__ln ui-term__log"><span class="ui-term__path">Cloning into 'Qtrans'...</span></div>
+                <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/Qtrans</span><span class="ui-term__sig">$</span><span class="ui-term__typed">cd Qtrans</span></div>
+                <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/Qtrans</span><span class="ui-term__sig">$</span><span class="ui-term__typed">open QuickTranslate.xcodeproj</span></div>
+                <div class="ui-term__ln ui-term__cmd qt-term__test"><span class="ui-term__cwd">~/Qtrans</span><span class="ui-term__sig">$</span><span class="ui-term__typed">xcodebuild test -scheme QuickTranslate -destination 'platform=macOS,arch=arm64'</span></div>
+                <div class="ui-term__ln ui-term__done qt-term__test"><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>Test run with 82 tests in 17 suites passed</b><span class="ui-term__dim">after 0.898 seconds</span></div>
+                <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/Qtrans</span><span class="ui-term__sig">$</span><span class="ui-term__typed"></span><i class="ui-term__caret" aria-hidden="true"></i></div>
+              </div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+      <ul class="grid facts">
+        <li class="span-3"><b>macOS 26 及以上</b><span>界面用到 Liquid Glass 等系统 API</span></li>
+        <li class="span-3"><b>Xcode 26 及以上</b><span>构建和运行测试都需要</span></li>
+        <li class="span-3"><b>Swift 6 严格并发</b><span>网络请求不占用主线程</span></li>
+        <li class="span-3"><b>82 个单元测试</b><span>竞速熔断、缓存、语言检测</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- FAQ: the questions a reader asks before building it -->
+  <section class="section" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5">
+          <div class="section-head">
+            <h2 id="faq-h">常见问题</h2>
+            <p class="only-desk">关于权限、隐私和翻译端点。</p>
+          </div>
+          <a class="link only-desk" href="https://github.com/d2025440304-ops/Qtrans/issues">在 GitHub 提问</a>
+          <div class="perm perm--side ui" role="img" aria-label="系统设置的辅助功能列表：QuickTranslate 的开关已打开">
+            <p class="perm__title">辅助功能</p>
+            <div class="perm__row">
+              <span class="perm__icon"><span class="mark" data-mark="stack" aria-hidden="true"></span></span>
+              <span class="perm__name">QuickTranslate</span>
+              <span class="perm__switch" aria-hidden="true"><i></i></span>
+            </div>
+          </div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item" id="faq-access">
+            <h3>读取选中文字需要什么权限？</h3>
+            <p>需要辅助功能权限，在“系统设置 → 隐私与安全性 → 辅助功能”里打开。<span class="only-wide">打开之后，选中的文字会自动读入。</span><span class="only-desk">不授权也能用，手动输入照常翻译。</span></p>
+            <div class="perm perm--item" role="img" aria-label="系统设置的辅助功能列表：QuickTranslate 的开关已打开">
+              <p class="perm__title">辅助功能</p>
+              <div class="perm__row">
+                <span class="perm__icon"><span class="mark" data-mark="stack" aria-hidden="true"></span></span>
+                <span class="perm__name">QuickTranslate</span>
+                <span class="perm__switch" aria-hidden="true"><i></i></span>
+              </div>
+            </div>
+          </div>
+          <div class="faq__item">
+            <h3>翻译时文字会发给谁？</h3>
+            <p>免费端点会把待翻译的文字发给 Google 和 MyMemory 的服务器。<span class="only-desk">配置 ldfy 的 Key 后还会发给 ldfy。</span><span class="only-wide">这些端点不是官方 API，可能随时变动或失效。</span></p>
+          </div>
+          <div class="faq__item">
+            <h3>我的文字会被记录吗？</h3>
+            <p>不会。选中的文字只进入翻译流程，不写进任何日志。<span class="only-desk">API Key 只存在 macOS Keychain 里，不上传、不进仓库。应用不需要账号。</span></p>
+          </div>
+          <div class="faq__item">
+            <h3>支持哪些翻译方向？</h3>
+            <p>自动检测：英文译成中文，其余语言译成英文。<span class="only-desk">也可以在窗口左上角手动固定为英文或中文。</span></p>
+          </div>
+          <div class="faq__item only-desk">
+            <h3>可以换成 DeepL 或官方 API 吗？</h3>
+            <p>可以。实现 TranslationProvider 协议里的一个方法。<span class="only-wide">新的服务就能加进竞速链。</span></p>
+          </div>
+          <div class="faq__item">
+            <h3>有安装包吗？</h3>
+            <p>目前没有，需要从源码构建。<span class="only-desk">DMG 和公证在路线图的 Phase 9。</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">获取源码，<br>在你的 Mac 上构建</h2>
+        <p>MIT 许可，macOS 26 及以上，Xcode 26 及以上。</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="https://github.com/d2025440304-ops/Qtrans">获取源码<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="footer__mark" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>QuickTranslate</a>
+          <p class="footer__lede">macOS 上的即时翻译入口。</p>
+        </div>
+        <div class="span-2 footer__col"><h3>功能</h3><ul><li><a href="#select">选中即译</a></li><li><a href="#features">窗口细节</a></li><li><a href="#promise">按一下就出来</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>翻译引擎</h3><ul><li><a href="#engine">四路竞速</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/ARCHITECTURE.md">架构文档</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/DECISIONS.md">决策记录</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>使用场景</h3><ul><li><a href="#scenarios">三种用法</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>构建</h3><ul><li><a href="#build">从源码构建</a></li><li><a href="#faq">常见问题</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/issues">问题反馈</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 QuickTranslate &nbsp; <a href="https://github.com/d2025440304-ops/Qtrans/blob/main/LICENSE">MIT 许可</a></span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
+<script>
+/* the nav marks the link of the section on screen */
+(() => {
+  const links = [...document.querySelectorAll('.nav__link[href^="#"]')];
+  const secs = links.map((a) => document.getElementById(a.getAttribute('href').slice(1)));
+  const mark = () => {
+    const y = scrollY + innerHeight * 0.4;
+    let cur = -1;
+    secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top + scrollY <= y) cur = i; });
+    links.forEach((a, i) => { if (i === cur) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  };
+  addEventListener('scroll', mark, { passive: true });
+  addEventListener('resize', mark);
+  mark();
+})();
+</script>
+</body>
+</html>

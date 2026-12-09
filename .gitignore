@@ -11,6 +11,9 @@ xcuserdata/
 *.profdata
 .build/
 .swiftpm/
+# 官网检查产物（可再生；发布源在 gh-pages 分支）
+website/.taste-skill/
+website/shots/
 
 # 翻译质量评估手动触发标记（Tests 手动运行后删除）
 Tests/run-quality-eval
