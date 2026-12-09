@@ -1,117 +1,148 @@
 <div align="center">
 
-# ⚡ QuickTranslate
+# QuickTranslate
 
-**macOS 原生即时翻译 · 全局热键即刻唤起 · 多源竞速翻译**
+**macOS 上的即时翻译工具。选中文字，按 ⌃⌘M，译文就在眼前。**
 
-[![CI](https://github.com/d2025440304-ops/QuickTrans_macOS/actions/workflows/ci.yml/badge.svg)](https://github.com/d2025440304-ops/QuickTrans_macOS/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-macOS%2026%2B-black)](#-快速开始)
-[![Swift](https://img.shields.io/badge/Swift-6.3-orange)](#-快速开始)
+不切应用，不抢焦点，读完接着干活。
 
-[English](README.en.md) | 简体中文
+[![CI](https://github.com/d2025440304-ops/Qtrans/actions/workflows/ci.yml/badge.svg)](https://github.com/d2025440304-ops/Qtrans/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/macOS-26%2B-black)
+![Swift](https://img.shields.io/badge/Swift-6.3-orange)
+
+[官网](https://d2025440304-ops.github.io/Qtrans/) · [English](README.en.md) · [反馈问题](https://github.com/d2025440304-ops/Qtrans/issues)
 
 </div>
 
----
+<p align="center"><img src="docs/assets/demo.gif" width="720" alt="演示：选中一句英文，按 ⌃⌘M，译文窗口随即出现，按 Esc 收起继续阅读"></p>
 
-看到不认识的英文，按下 **⌃⌘M**，翻译窗口立刻出现——不切应用、不抢焦点、不打断心流。选中的文字自动进入翻译，手打的文字边输入边翻。
+## 它做什么
 
-<!-- TODO: 在此处放一张成功翻译状态截图或 3~5 秒 GIF（docs/assets/demo.gif），建议展示：唤起 → 自动读取选中 → 出结果 → ⌘C 复制 的完整流程 -->
+读到不认识的英文时：
 
-```text
-看到不会的内容
-      ↓
-⌃⌘M 全局热键（不抢焦点）
-      ↓
-自动读取选中文字 / 直接输入
-      ↓
-多源竞速翻译（先到先用）
-      ↓
-⌘C 复制结果，Esc 关闭
-```
+1. 选中文字
+2. 按 `⌃⌘M`
+3. 译文窗口出现在当前应用之上，光标已在输入框里
+4. `⌘C` 复制译文，`Esc` 关闭，继续阅读
 
-## ✨ 特性
+没有选中文字也可以直接输入，停止输入后自动翻译。
 
-**速度**
-- ⌨️ **键盘优先**：⌃⌘M 唤起/关闭，Esc 退出，⌘C 复制结果，全程不碰鼠标
-- 🪟 **即时窗口**：非激活面板（nonactivating panel），唤起不抢走当前应用焦点，输入框即刻可输入
-- ⚡ **多源竞速 + 熔断**：首选端点立即发起，兜底端点错峰接力；谁先成功用谁；失败的端点进入 60 秒冷却期自动跳过，恢复后自动回归——VPN 开关、网络切换无需重启应用
+<p align="center"><img src="docs/assets/screenshot.jpg" width="720" alt="QuickTranslate 窗口浮在文章上方，显示选中句子的译文"></p>
 
-**质量**
-- 🧠 **本地语言检测**：基于 `NLLanguageRecognizer`，英文输入自动译为中文，中文输入自动译为英文，也支持手动切换方向
-- 💬 **口语缩写展开**：`u` → `you`、`thx` → `thanks`，先恢复规范拼写再翻译，短句翻译质量明显提升
-- 📖 **单词词典卡片**：查询单个单词时在译文下方展示音标（IPA/拼音）、按词性分组的释义，可朗读；译文与词典同一次请求取回，不额外发请求
-- 📦 **翻译缓存**：相同内容不重复请求
+## 特性
 
-**工程**
-- 🔑 **隐私优先**：API Key 存 Keychain；选中文本只进翻译流程，绝不写日志；无需账号
-- 🎛 **分页设置**：方向、输入防抖、文字大小、词典卡片、选中读取、粘贴即译、快捷键录制、登录启动与缓存管理；外观支持跟随系统 / 浅色 / 深色
-- 🔁 **单实例保护**、菜单栏常驻、随登录自启
-- ✅ **117 个单元测试**（Swift Testing），覆盖竞速熔断、缓存淘汰、Provider 解析、语言检测等核心逻辑
+| 方面 | 说明 |
+|---|---|
+| 键盘优先 | `⌃⌘M` 唤起或关闭，`Esc` 退出，`⌘C` 复制译文，`⌘↵` 立即翻译 |
+| 不抢焦点 | 使用非激活面板，唤起窗口时不会夺走当前应用的焦点 |
+| 自动判断方向 | 本地语言检测（`NLLanguageRecognizer`），英文译中文，中文译英文；也可手动固定方向 |
+| 多源竞速 | 多个翻译端点同时工作，先成功者胜出；失败的端点冷却 60 秒后自动重试 |
+| 口语还原 | `u` → `you`，`thx` → `thanks`，先还原规范拼写再翻译 |
+| 单词词典卡片 | 输入单词时显示音标、按词性分组的释义，并可朗读 |
+| 翻译缓存 | 相同内容不重复请求 |
+| 隐私 | API Key 存在 macOS Keychain；选中文字不写日志；无需账号 |
+| 设置 | 方向、输入防抖、字号、快捷键、登录启动、外观（跟随系统 / 浅色 / 深色） |
 
-## 🚀 快速开始
+## 快速开始
 
-### 环境要求
+目前没有安装包，需要从源码构建。
 
-- macOS 26.0 或更高版本（使用了 Liquid Glass 等新系统 API）
-- 构建需要 Xcode 26+
+**环境要求**
 
-### 从源码构建
+- macOS 26.0 或更高版本
+- Xcode 26 或更高版本
+
+**构建并运行**
 
 ```bash
-git clone https://github.com/d2025440304-ops/QuickTrans_macOS.git
-cd QuickTrans_macOS
+git clone https://github.com/d2025440304-ops/Qtrans.git
+cd Qtrans
 open QuickTranslate.xcodeproj
-# Xcode 中按 ⌘R 运行
+# 在 Xcode 中按 ⌘R 运行
 ```
 
-运行后应用驻留菜单栏（无 Dock 图标）。
+应用常驻菜单栏，没有 Dock 图标。
 
-### 首次使用
+**首次使用**
 
-1. 按 **⌃⌘M** 唤起翻译窗口
-2. （可选）如需**自动读取选中文字**，请在「系统设置 → 隐私与安全性 → 辅助功能」中授权本应用；不授权也不影响手动输入翻译
-3. 输入或选中文本，翻译自动开始
+1. 按 `⌃⌘M` 唤起窗口
+2. 如需自动读取选中文字，在「系统设置 → 隐私与安全性 → 辅助功能」中授权本应用。不授权也能用，手动输入照常翻译
+3. 选中或输入文字，翻译自动开始
 
-## 🏗 翻译引擎
+## 工作原理
 
-默认并发竞速以下端点，**先成功者胜出**：
+```mermaid
+flowchart LR
+    A[选中或输入文字] --> B[本地语言检测]
+    B --> C{多源竞速}
+    C --> D[ldfy]
+    C --> E[Google]
+    C --> F[MyMemory]
+    D --> G[先返回者上屏]
+    E --> G
+    F --> G
+```
 
-| Provider | 需要 Key | 说明 |
-|----------|---------|------|
-| ldfy | ✅ Keychain | 主力端点，配置 Key 后启用 |
-| Google (`translate_a/single`) | ❌ | 免费公共端点（非官方） |
-| MyMemory | ❌ | 免费公共端点，有每日配额 |
+- 失败的端点进入 60 秒冷却，期间不参与竞速；冷却结束后自动重新试探
+- 全部端点都在冷却时，会放行全部，重试好过直接失败
+- 取消的请求不计入故障统计
 
-**熔断机制**：某端点失败后进入 60 秒冷却，期间不再陪跑；冷却期满自动重新试探。全部端点处于冷却期时放行全部（重试总比直接失败好）。取消请求不计入故障统计。
+### 翻译端点
 
-想接入 DeepL / Cloud Translation / 本地模型？实现 `TranslationProvider` 协议（一个方法）即可加入竞速链，见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+| 端点 | 是否需要 Key | 说明 |
+|---|---|---|
+| ldfy | 需要（存入 Keychain） | 配置 Key 后启用 |
+| Google | 不需要 | 免费公共端点，非官方 |
+| MyMemory | 不需要 | 免费公共端点，有每日配额 |
 
-## 🔒 隐私说明
+想接入 DeepL、Cloud Translation 或本地模型，只需实现 `TranslationProvider` 协议里的一个方法，详见 [架构文档](docs/ARCHITECTURE.md)。
 
-- API Key 仅存于 macOS Keychain，不上传、不进仓库
-- 选中文本仅用于翻译，不写入任何日志
-- 免费端点会将待翻译文本发送至相应服务商服务器。**这些均为非官方端点，随时可能变动或失效**；如需生产级稳定性，请自行接入官方 API（协议抽象已就位，替换成本一个文件）
+## 隐私与数据
 
-## 🧪 运行测试
+- API Key 只保存在 macOS Keychain，不上传，不进仓库
+- 选中的文字只进入翻译流程，不写入任何日志
+- 免费端点会把待翻译的文字发送给对应服务商。这些端点不是官方 API，可能随时变动或失效。需要稳定服务时，请接入官方 API
+
+## 现状与限制
+
+- 暂无安装包（DMG、公证在计划中）
+- 暂不支持截图或 OCR 翻译
+- 仅支持 macOS 26 及以上
+- 免费端点的可用性和译文质量不由本项目控制
+
+## 常见问题
+
+**必须授权辅助功能吗？**
+不必须。授权后可以自动读取选中的文字，不授权则手动输入。
+
+**译文会被保存吗？**
+不会写入日志，也不上传。
+
+**可以用自己的翻译服务吗？**
+可以，实现 `TranslationProvider` 即可加入竞速链。
+
+## 开发
+
+运行测试：
 
 ```bash
 xcodebuild test -scheme QuickTranslate -destination 'platform=macOS,arch=arm64'
 ```
 
-117 个测试 / 24 个套件，约 1 秒跑完。
+文档：
 
-## 🗺 路线图
+- [产品规格](docs/PRODUCT.md)
+- [架构](docs/ARCHITECTURE.md)
+- [性能要求](docs/PERFORMANCE.md)
+- [翻译质量](docs/TRANSLATION.md)
+- [决策记录](docs/DECISIONS.md)
+- [路线图](docs/ROADMAP.md)
 
-详见 [docs/ROADMAP.md](docs/ROADMAP.md)：单词词典卡片已上线（音标/词性/释义/朗读）、设置页、热键自定义、例句、更多 Provider。
+## 参与贡献
 
-设计与决策文档：[产品规格](docs/PRODUCT.md) · [架构](docs/ARCHITECTURE.md) · [性能要求](docs/PERFORMANCE.md) · [翻译质量](docs/TRANSLATION.md) · [决策记录](docs/DECISIONS.md)
+欢迎提交 Issue 和 PR。提交前请先跑通测试，并遵循架构文档中的单向依赖约束。
 
-## 🤝 贡献
-
-Issue 和 PR 欢迎。提交前请跑通测试，并遵循 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 的单向依赖约束。
-
-## 📄 许可
+## 许可
 
 [MIT](LICENSE)

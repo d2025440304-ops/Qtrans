@@ -97,7 +97,7 @@
 - **理由**：用户要求"自己联网搜索翻译"（不依赖 API Key）。实测验证（2026-08-16，本机）：双向翻译正确，冷请求约 1.8s（含 TLS 握手），质量满足 TRANSLATION.md 语料要求；开源社区广泛使用（translate-shell 等）。
 - **影响**：
   - 无需 Keychain 存储 API Key（Phase 7 设置项简化）；隐私上文本仍发送至 Google 服务器，与官方 API 等价，设置页需明示"使用 Google 在线翻译"。
-  - 该端点非官方、未文档化，存在随时变动或合规风险 → 保留 `TranslationProvider` 协议抽象，可无缝切换官方 Cloud Translation API / DeepL；`TODO.md` 记录备选方案。
+  - 该端点非官方、未文档化，存在随时变动或合规风险 → 保留 `TranslationProvider` 协议抽象，可无缝切换官方 Cloud Translation API / DeepL；`docs/TODO.md` 记录备选方案。
   - 大陆网络下 Google 端点不可达：默认链已并发竞争 gtx / mobile / MyMemory（`RaceProvider`），MyMemory（`api.mymemory.translated.net`，免 key、单次 ≤500 字符）在国内可达，失败不再串行等超时。
   - 备选方案记录：Apple `Translation.framework`（原生、隐私最好，但本机实测语言模型未安装 `Cause.notInstalled`，且 macOS 仅暴露 `installedSource:` 设备端接口，暂不作为默认）。
 - **验证记录**：`curl` 实测 `translate_a/single?client=gtx`；`swift` 脚本实测 `Translation.framework` 返回 `notInstalled`。

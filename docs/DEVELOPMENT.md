@@ -107,7 +107,7 @@ scripts/bench.sh --manual   # 无权限时手动按热键
 记录到：
 
 ```text
-TODO.md
+docs/TODO.md
 ```
 
 不要擅自扩大任务范围。
