@@ -20,3 +20,4 @@ dist/
 # 翻译质量评估手动触发标记（Tests 手动运行后删除）
 Tests/run-quality-eval
 Tests/Reports/
+Tests/Reports/
