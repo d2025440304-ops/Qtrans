@@ -514,7 +514,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
       <div class="nav__item"><a class="nav__link" href="#faq">常见问题</a></div>
     </nav>
     <div class="nav__actions">
-      <a class="btn btn--primary" href="https://github.com/d2025440304-ops/Qtrans">获取源码</a>
+      <a class="btn btn--primary" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg">下载 DMG</a>
       <a class="nav__link nav__gh" href="https://github.com/d2025440304-ops/Qtrans">GitHub</a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="菜单"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
@@ -530,8 +530,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         <h1 id="hero-h">QuickTranslate：<br>macOS <span style="white-space:nowrap">即时翻译工具</span></h1>
         <p class="hero__lead">看到不认识的英文，按 ⌃⌘M，翻译窗口立刻出现。<br>选中的文字自动读入，四个翻译端点同时请求，先返回的结果上屏。</p>
         <div class="btn-row">
-          <a class="btn btn--primary" href="https://github.com/d2025440304-ops/Qtrans">获取源码<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-          <a class="btn btn--secondary" href="#engine">查看翻译引擎</a>
+          <a class="btn btn--primary" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg">下载 DMG<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="https://github.com/d2025440304-ops/Qtrans">获取源码</a>
         </div>
       </div>
       <div class="hero__window" data-fx="grain-gradient" data-fx-seed="7" data-fx-params='{"speed":0,"grainMotion":0}' data-ui-pause-host data-moment="cursor-spotlight" data-moment-opts='{"rest":[0.88,0.22],"radius":460}'>
@@ -885,15 +885,15 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   <section class="section" id="build" aria-labelledby="build-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <div class="span-5"><h2 id="build-h">从源码构建</h2></div>
+        <div class="span-5"><h2 id="build-h">安装与构建</h2></div>
         <div class="span-6 start-7 stack-4">
-          <p class="t-lead">克隆仓库，用 Xcode 打开工程，按 ⌘R 运行。应用常驻菜单栏，没有 Dock 图标，第一次按 ⌃⌘M 就能唤起窗口。</p>
-          <a class="link" href="https://github.com/d2025440304-ops/Qtrans#readme">阅读 README</a>
+          <p class="t-lead">下载 DMG 双击安装，或用 Xcode 打开工程按 ⌘R 运行。应用常驻菜单栏，按 ⌃⌘M 唤起窗口。</p>
+          <a class="link" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg">下载 DMG</a>
         </div>
       </div>
       <div class="frame frame--lit" style="margin-top:var(--s-6)">
         <div class="stage"><div class="at-rise fit">
-          <div class="ui ui-panel ui-term qt-term" role="img" aria-label="终端：克隆仓库，进入目录，打开工程，运行测试，82 个测试全部通过">
+          <div class="ui ui-panel ui-term qt-term" role="img" aria-label="终端：克隆仓库，进入目录，打开工程，运行测试，131 个测试全部通过">
             <div class="ui-term__head">
               <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="ui-term__title">zsh</span>
@@ -907,7 +907,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
                 <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/Qtrans</span><span class="ui-term__sig">$</span><span class="ui-term__typed">cd Qtrans</span></div>
                 <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/Qtrans</span><span class="ui-term__sig">$</span><span class="ui-term__typed">open QuickTranslate.xcodeproj</span></div>
                 <div class="ui-term__ln ui-term__cmd qt-term__test"><span class="ui-term__cwd">~/Qtrans</span><span class="ui-term__sig">$</span><span class="ui-term__typed">xcodebuild test -scheme QuickTranslate -destination 'platform=macOS,arch=arm64'</span></div>
-                <div class="ui-term__ln ui-term__done qt-term__test"><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>Test run with 82 tests in 17 suites passed</b><span class="ui-term__dim">after 0.898 seconds</span></div>
+                <div class="ui-term__ln ui-term__done qt-term__test"><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>Test run with 131 tests in 24 suites passed</b><span class="ui-term__dim">after 0.898 seconds</span></div>
                 <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/Qtrans</span><span class="ui-term__sig">$</span><span class="ui-term__typed"></span><i class="ui-term__caret" aria-hidden="true"></i></div>
               </div>
             </div>
@@ -918,7 +918,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         <li class="span-3"><b>macOS 26 及以上</b><span>界面用到 Liquid Glass 等系统 API</span></li>
         <li class="span-3"><b>Xcode 26 及以上</b><span>构建和运行测试都需要</span></li>
         <li class="span-3"><b>Swift 6 严格并发</b><span>网络请求不占用主线程</span></li>
-        <li class="span-3"><b>82 个单元测试</b><span>竞速熔断、缓存、语言检测</span></li>
+        <li class="span-3"><b>131 个单元测试</b><span>竞速熔断、缓存、语言检测</span></li>
       </ul>
     </div>
   </section>
@@ -973,7 +973,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
           </div>
           <div class="faq__item">
             <h3>有安装包吗？</h3>
-            <p>目前没有，需要从源码构建。<span class="only-desk">DMG 和公证在路线图的 Phase 9。</span></p>
+            <p>有。下载 DMG 后双击「安装.command」安装即可。<span class="only-desk">未经 Apple 公证，手动打开请右键确认一次；也可源码构建。</span></p>
           </div>
         </div>
       </div>
@@ -985,10 +985,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   <div class="wrap">
     <div class="closing__cta close--type">
       <div class="section-head">
-        <h2 id="close-h">获取源码，<br>在你的 Mac 上构建</h2>
+        <h2 id="close-h">下载 DMG，<br>在你的 Mac 上安装</h2>
         <p>MIT 许可，macOS 26 及以上，Xcode 26 及以上。</p>
       </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="https://github.com/d2025440304-ops/Qtrans">获取源码<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <a class="btn btn--primary btn--xl btn--wide" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg">下载 DMG<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
     <div class="closing__links">
       <div class="grid">
@@ -999,7 +999,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         <div class="span-2 footer__col"><h3>功能</h3><ul><li><a href="#select">选中即译</a></li><li><a href="#features">窗口细节</a></li><li><a href="#promise">按一下就出来</a></li></ul></div>
         <div class="span-2 footer__col"><h3>翻译引擎</h3><ul><li><a href="#engine">四路竞速</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/ARCHITECTURE.md">架构文档</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/DECISIONS.md">决策记录</a></li></ul></div>
         <div class="span-2 footer__col"><h3>使用场景</h3><ul><li><a href="#scenarios">三种用法</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>构建</h3><ul><li><a href="#build">从源码构建</a></li><li><a href="#faq">常见问题</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/issues">问题反馈</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>构建</h3><ul><li><a href="#build">安装与构建</a></li><li><a href="#faq">常见问题</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/issues">问题反馈</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 QuickTranslate &nbsp; <a href="https://github.com/d2025440304-ops/Qtrans/blob/main/LICENSE">MIT 许可</a></span>
