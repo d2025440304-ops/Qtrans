@@ -40,3 +40,6 @@ mkdir -p "$OUT_DIR"
 echo "==> 打包 DMG 到 $DMG"
 hdiutil create -volname QuickTranslate -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 ls -lh "$DMG"
+
+# DMG 已生成：删掉构建目录里的产物副本，避免 Spotlight/Finder 把它当成另一个版本
+rm -rf "$APP"

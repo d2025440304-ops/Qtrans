@@ -106,6 +106,9 @@ fi
 
 [ "$MODE" != "restart" ] && install_app
 
+# 安装副本已就位：删掉构建目录里的产物，避免 Spotlight/Finder 把它当成另一个版本（根因：每次构建都会新生成一份）
+[ "$MODE" != "restart" ] && rm -rf "$APP_PATH"
+
 open "$INSTALLED_APP"
 
 for _ in $(seq 1 25); do

@@ -44,5 +44,8 @@ if [ "$status" -ne 0 ]; then
   exit "$status"
 fi
 
+# 删掉测试构建的产物副本，避免 Spotlight/Finder 把它当成另一个版本
+rm -rf "$BUILD_DIR/Build/Products/Debug/QuickTranslate.app"
+
 echo
 echo "✅ 构建与测试通过，$warnings 条编译警告。日志：$LOG"
