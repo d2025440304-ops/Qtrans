@@ -63,7 +63,7 @@ struct GeneralSettingsView: View {
             } header: {
                 Text("选中文字权限")
             } footer: {
-                SettingsHint(text: "授权后按全局快捷键会读取其他应用中选中的文字；未授权时仍可手动输入或粘贴。注意：每次覆盖安装新版本后签名变化，系统可能要求在设置里重新确认一次授权（列表里若有多个 QuickTranslate，只需保留当前运行这一份的开关）。")
+                SettingsHint(text: "授权后按全局快捷键会读取其他应用中选中的文字；未授权时仍可手动输入或粘贴。本应用已用本地固定证书签名，覆盖安装后授权持续有效；若列表里有多个同名条目，只需打开当前运行这一份（/Applications/QuickTranslate.app）的开关。")
             }
 
             Section {
@@ -112,7 +112,7 @@ struct GeneralSettingsView: View {
         accessibilityGranted = SelectionReader.isAccessibilityGranted
         accessibilityFeedback = accessibilityGranted
             ? "已检测到授权。"
-            : "仍未检测到授权。如果刚在系统设置里打开过开关，请确认列表中的 QuickTranslate 是当前运行的这一份（覆盖安装后签名变化，可能需要重新授权一次）。"
+            : "仍未检测到授权。如果刚在系统设置里打开过开关，请确认列表中的 QuickTranslate 是当前运行的这一份（/Applications/QuickTranslate.app）。"
     }
 
     private func refresh() {
