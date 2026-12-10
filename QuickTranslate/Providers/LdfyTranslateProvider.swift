@@ -1,8 +1,14 @@
 import Foundation
 
 /// LDFY 翻译 Provider：使用用户 Key（Keychain）访问专用翻译接口。
+///
+/// 接口是多引擎聚合（灵动翻译）：`type` 选引擎（1=DeepL，2=Google，3=百度，4=有道），
+/// 各引擎在服务商侧独立计额度，当前引擎读设置（缺省 DeepL），额度用完切引擎即恢复本链。
 struct LdfyTranslateProvider: TranslationProvider {
     var name: String { "ldfy" }
+
+    /// 引擎读取闭包（测试可注入）；缺省每次翻译时读设置，与防抖等设置同为即时生效。
+    var engineProvider: @Sendable () -> LdfyEngine = { AppSettings().ldfyEngine }
 
     private static let endpoint = URL(string: "https://ldfy.cc/translation/language/translate")
     private static let timeout: TimeInterval = 4
@@ -14,11 +20,11 @@ struct LdfyTranslateProvider: TranslationProvider {
             throw TranslationError.network
         }
 
-        let body = RequestBody(
+        let body = Self.makeBody(
             text: text,
-            sourceLang: Self.normalizeLanguage(sourceLanguage ?? "auto"),
-            targetLang: Self.normalizeLanguage(targetLanguage),
-            type: "2"
+            sourceLanguage: sourceLanguage,
+            targetLanguage: targetLanguage,
+            engine: engineProvider()
         )
         let payload: Data
         do {
@@ -98,10 +104,24 @@ struct LdfyTranslateProvider: TranslationProvider {
         return code
     }
 
-    private struct RequestBody: Encodable {
+    /// 构造请求体（static 便于单测）：type 取引擎码，DeepL 时附带模型参数。
+    static func makeBody(text: String, sourceLanguage: String?, targetLanguage: String,
+                         engine: LdfyEngine) -> RequestBody {
+        RequestBody(
+            text: text,
+            sourceLang: normalizeLanguage(sourceLanguage ?? "auto"),
+            targetLang: normalizeLanguage(targetLanguage),
+            type: engine.code,
+            deeplType: engine.deeplType
+        )
+    }
+
+    /// 接口请求体。`deeplType` 仅 DeepL 时非空（可选字段缺省不编码）。internal 以便单测构造断言。
+    struct RequestBody: Encodable {
         let text: String
         let sourceLang: String
         let targetLang: String
         let type: String
+        let deeplType: String?
     }
 }

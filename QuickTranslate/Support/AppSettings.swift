@@ -97,6 +97,34 @@ enum PanelLayoutMode: String, CaseIterable, Sendable, Identifiable {
     }
 }
 
+/// LDFY 聚合接口的引擎类型（官方文档 type 参数：1=DeepL，2=Google，3=百度，4=有道）。
+/// 各引擎在服务商侧独立计费额度，某引擎额度用完时在设置里切换即可恢复该链，默认 DeepL（质量最佳）。
+enum LdfyEngine: String, CaseIterable, Sendable, Identifiable {
+    case deepl = "1"
+    case google = "2"
+    case baidu = "3"
+    case youdao = "4"
+
+    var id: String { rawValue }
+
+    /// 接口 type 参数值（即 rawValue）。
+    var code: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .deepl: "DeepL"
+        case .google: "Google"
+        case .baidu: "百度"
+        case .youdao: "有道"
+        }
+    }
+
+    /// DeepL 模型参数（仅 DeepL 引擎生效）：质量优先的新一代模型。
+    var deeplType: String? {
+        self == .deepl ? "quality_optimized" : nil
+    }
+}
+
 /// 常用翻译方案：固定的源→目标语言组合，在面板方向菜单中一键应用。
 /// `sourceCode` 为 nil 表示源语言自动检测。
 struct TranslationPreset: Codable, Equatable, Sendable, Identifiable {
@@ -289,6 +317,7 @@ struct AppSettings {
     static let defaultTargetLanguageKey = "defaultTargetLanguageCode"
     static let panelLayoutKey = "panelLayout"
     static let translationPresetsKey = "translationPresets"
+    static let ldfyEngineKey = "ldfyEngineType"
     static let appearanceKey = "appAppearance"
     static let autoReadSelectionKey = "autoReadSelection"
     static let pasteInstantTranslateKey = "pasteInstantTranslate"
@@ -301,7 +330,7 @@ struct AppSettings {
 
     static let allKeys = [
         defaultDirectionKey, defaultTargetLanguageKey, panelLayoutKey,
-        translationPresetsKey, appearanceKey, autoReadSelectionKey,
+        translationPresetsKey, ldfyEngineKey, appearanceKey, autoReadSelectionKey,
         pasteInstantTranslateKey, showKeyboardHintsKey, showDictionaryKey,
         textSizeKey, debounceKey, hotkeyKeyCodeKey, hotkeyModifiersKey,
     ]
@@ -334,6 +363,16 @@ struct AppSettings {
         }
         set {
             defaults.set(newValue ?? "", forKey: Self.defaultTargetLanguageKey)
+        }
+    }
+
+    /// LDFY 聚合接口使用的引擎，缺省 DeepL。
+    var ldfyEngine: LdfyEngine {
+        get {
+            LdfyEngine(rawValue: defaults.string(forKey: Self.ldfyEngineKey) ?? "") ?? .deepl
+        }
+        set {
+            defaults.set(newValue.rawValue, forKey: Self.ldfyEngineKey)
         }
     }
 

@@ -10,6 +10,8 @@ struct TranslationSettingsView: View {
     private var debounce: TranslationDebounce = .balanced
     @AppStorage(AppSettings.showDictionaryKey)
     private var showDictionary = true
+    @AppStorage(AppSettings.ldfyEngineKey)
+    private var ldfyEngineRaw: String = LdfyEngine.deepl.rawValue
 
     /// 常用方案列表（本地编辑态，增删即回写设置）。
     @State private var presets: [TranslationPreset] = AppSettings().translationPresets
@@ -121,6 +123,13 @@ struct TranslationSettingsView: View {
             }
 
             Section {
+                Picker("LDFY 引擎", selection: $ldfyEngineRaw) {
+                    ForEach(LdfyEngine.allCases) { engine in
+                        Text(engine.displayName).tag(engine.code)
+                    }
+                }
+                .pickerStyle(.segmented)
+
                 LabeledContent("当前链路") {
                     Text("Google → LDFY → MyMemory")
                         .font(.system(.callout, design: .rounded))
@@ -133,7 +142,7 @@ struct TranslationSettingsView: View {
             } header: {
                 Text("翻译引擎")
             } footer: {
-                SettingsHint(text: "首选端点成功后会立即取消其余请求；失败端点进入 60 秒冷却期，恢复后自动回归。LDFY 需要 API Key。")
+                SettingsHint(text: "首选端点成功后会立即取消其余请求；失败端点进入 60 秒冷却期，恢复后自动回归。LDFY 需要 API Key；各引擎额度独立计费，某引擎用完时在这里切换即可恢复（DeepL 质量最佳，额度见服务商控制台）。")
             }
         }
         .formStyle(.grouped)

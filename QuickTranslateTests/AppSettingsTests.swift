@@ -145,6 +145,17 @@ struct AppSettingsTests {
         #expect(SupportedLanguage.zhCN.voiceCode == "zh-CN")
     }
 
+    @Test("LDFY 引擎缺省 DeepL 且可持久化切换")
+    func ldfyEngineRoundTrip() throws {
+        var settings = try makeSettings()
+        #expect(settings.ldfyEngine == .deepl)
+        settings.ldfyEngine = .baidu
+        #expect(settings.ldfyEngine == .baidu)
+        #expect(settings.ldfyEngine.code == "3")
+        #expect(LdfyEngine.deepl.deeplType == "quality_optimized")
+        #expect(LdfyEngine.google.deeplType == nil)
+    }
+
     @Test("缓存清空后退化为零")
     func cacheClear() {
         let cache = TranslationCache()

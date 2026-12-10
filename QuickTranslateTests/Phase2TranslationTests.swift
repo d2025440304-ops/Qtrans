@@ -140,6 +140,28 @@ struct MyMemoryProviderTests {
             """
             #expect(try LdfyTranslateProvider.parse(data: Data(json.utf8)) == "Hello")
         }
+
+        @Test("DeepL 引擎请求体：type=1 且附带质量模型参数")
+        func deeplBodyHasTypeAndModel() throws {
+            let body = LdfyTranslateProvider.makeBody(
+                text: "hello", sourceLanguage: "en", targetLanguage: "zh-CN", engine: .deepl
+            )
+            let json = String(decoding: try JSONEncoder().encode(body), as: UTF8.self)
+            #expect(json.contains(#""type":"1""#))
+            #expect(json.contains(#""deeplType":"quality_optimized""#))
+            #expect(json.contains(#""targetLang":"zh""#))
+        }
+
+        @Test("Google 引擎请求体：type=2 且不带 deeplType")
+        func googleBodyOmitsDeeplType() throws {
+            let body = LdfyTranslateProvider.makeBody(
+                text: "hello", sourceLanguage: nil, targetLanguage: "en", engine: .google
+            )
+            let json = String(decoding: try JSONEncoder().encode(body), as: UTF8.self)
+            #expect(json.contains(#""type":"2""#))
+            #expect(!json.contains("deeplType"))
+            #expect(json.contains(#""sourceLang":"auto""#))
+        }
     }
 
     @Test("配额耗尽抛 invalidResponse，不把错误文案当译文")
