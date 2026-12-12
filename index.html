@@ -25,11 +25,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>QuickTranslate: macOS 上的即时翻译工具</title>
-<meta name="description" content="按下 ⌃⌘M，翻译窗口立刻出现在当前应用之上。选中的文字自动读入，四个翻译端点同时请求，先返回的结果直接上屏。">
+<meta name="description" content="按下 ⌃⌘M，翻译窗口立刻出现在当前应用之上。选中的文字自动读入，多个端点错峰竞速，先返回的结果直接上屏。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QuickTranslate">
 <meta property="og:title" content="QuickTranslate: macOS 上的即时翻译工具">
-<meta property="og:description" content="按下 ⌃⌘M，翻译窗口立刻出现。选中的文字自动读入，四个翻译端点同时请求。">
+<meta property="og:description" content="按下 ⌃⌘M，翻译窗口立刻出现。选中的文字自动读入，多个端点错峰竞速。">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -499,6 +499,32 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* scenarios 的 .grid.fill 在手机上按内容高（flex 收缩会让整行压到 min-height 以下，框溢出压到下一节标题） */
   #scenarios .grid.fill { flex: none; }
 }
+
+/* 英文切换钮 + 一键试用区 */
+button.nav__link.lang-toggle { font: inherit; background: none; border: 0; cursor: pointer; color: var(--ink); }
+.trial { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--s-4); align-items: stretch; margin-top: var(--s-7); flex: 1 0 auto; min-height: 0; }
+.trial__col { display: flex; flex-direction: column; min-width: 0; }
+.trial__label { display: block; font-weight: 600; margin-bottom: var(--s-2); font-size: 15px; }
+.trial__input { flex: 1; width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; line-height: 1.5; padding: var(--s-3); border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); color: var(--ink); resize: vertical; min-height: 150px; }
+.trial__input:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 1px; }
+.trial__meta { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); margin-top: var(--s-2); font-size: 13px; color: var(--muted); min-height: 36px; }
+.trial__mid { display: grid; place-items: center; }
+.trial__swap { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.trial__swap svg { width: 18px; height: 18px; }
+.trial__swap:hover { border-color: var(--p-accent); }
+.trial__bar { display: flex; gap: var(--s-4); align-items: center; margin-top: var(--s-4); flex-wrap: wrap; }
+.trial__examples { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
+.trial__note { margin: var(--s-3) 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+@media (max-width: 900px) {
+  .trial { grid-template-columns: 1fr; flex: none; }
+  .trial__input { min-height: 120px; }
+  .trial__swap { transform: rotate(90deg); }
+}
+/* 320px 极小屏：导航三件套（logo+下载钮+菜单钮）防溢出，英文钮文案更长 */
+@media (max-width: 420px) {
+  .nav__logo .mark { display: none; }
+  .nav:not(.is-open) .nav__actions .btn { padding-inline: var(--s-2); }
+}
 </style>
 </head>
 <body>
@@ -507,14 +533,16 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     <a class="skip-link" href="#top">跳到主要内容<span class="sr-only"> (Skip to content)</span></a>
     <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>QuickTranslate</a>
     <nav class="nav__links" aria-label="主导航">
-      <div class="nav__item"><a class="nav__link" href="#features">功能</a></div>
-      <div class="nav__item"><a class="nav__link" href="#engine">翻译引擎</a></div>
-      <div class="nav__item"><a class="nav__link" href="#scenarios">使用场景</a></div>
-      <div class="nav__item"><a class="nav__link" href="#build">构建</a></div>
-      <div class="nav__item"><a class="nav__link" href="#faq">常见问题</a></div>
+      <div class="nav__item"><a class="nav__link" href="#trial" data-i18n="nav.trial">试用</a></div>
+      <div class="nav__item"><a class="nav__link" href="#features" data-i18n="nav.features">功能</a></div>
+      <div class="nav__item"><a class="nav__link" href="#engine" data-i18n="nav.engine">翻译引擎</a></div>
+      <div class="nav__item"><a class="nav__link" href="#scenarios" data-i18n="nav.scenarios">使用场景</a></div>
+      <div class="nav__item"><a class="nav__link" href="#build" data-i18n="nav.build">构建</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq" data-i18n="nav.faq">常见问题</a></div>
+      <div class="nav__item"><button type="button" class="nav__link lang-toggle" id="langToggle" aria-label="切换到英文" aria-pressed="false">EN</button></div>
     </nav>
     <div class="nav__actions">
-      <a class="btn btn--primary" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg">下载 DMG</a>
+      <a class="btn btn--primary" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg" data-i18n="cta.download">下载 DMG</a>
       <a class="nav__link nav__gh" href="https://github.com/d2025440304-ops/Qtrans">GitHub</a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="菜单"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
@@ -526,16 +554,16 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
-        <p class="hero-notice">macOS 26 及以上</p>
-        <h1 id="hero-h">QuickTranslate：<br>macOS <span style="white-space:nowrap">即时翻译工具</span></h1>
-        <p class="hero__lead">看到不认识的英文，按 ⌃⌘M，翻译窗口立刻出现。<br>选中的文字自动读入，四个翻译端点同时请求，先返回的结果上屏。</p>
+        <p class="hero-notice" data-i18n="hero.notice">macOS 26 及以上</p>
+        <h1 id="hero-h" data-i18n-html="hero.h1">QuickTranslate：<br>macOS <span style="white-space:nowrap">即时翻译工具</span></h1>
+        <p class="hero__lead" data-i18n-html="hero.lead">看到不认识的英文，按 ⌃⌘M，翻译窗口立刻出现。<br>选中的文字自动读入，多个端点错峰竞速，先返回的结果上屏。</p>
         <div class="btn-row">
-          <a class="btn btn--primary" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg">下载 DMG<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-          <a class="btn btn--secondary" href="https://github.com/d2025440304-ops/Qtrans">获取源码</a>
+          <a class="btn btn--primary" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg"><span data-i18n="cta.download">下载 DMG</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#trial" data-i18n="cta.try">在线试用</a>
         </div>
       </div>
       <div class="hero__window" data-fx="grain-gradient" data-fx-seed="7" data-fx-params='{"speed":0,"grainMotion":0}' data-ui-pause-host data-moment="cursor-spotlight" data-moment-opts='{"rest":[0.88,0.22],"radius":460}'>
-        <div class="ly-piece qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 How does virtual memory work?，译文“虚拟内存是如何工作的？”">
+        <div class="ly-piece qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 How does virtual memory work?，译文“虚拟内存是如何工作的？”" data-i18n-aria="hero.qtAria">
           <div class="qt__head" aria-hidden="true">
             <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
             <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
@@ -560,18 +588,54 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     </div></div>
   </section>
 
+  <!-- TRIAL: one-click try without installing; MyMemory free endpoint, auto direction -->
+  <section class="section" id="trial" aria-labelledby="trial-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5"><h2 id="trial-h" data-i18n="trial.h">不装也能先试一下</h2></div>
+        <div class="span-6 start-7 stack-4">
+          <p class="t-lead" data-i18n="trial.lead">在这里直接输入文字试译。方向自动判断，停止输入片刻后自动翻译，不用先下载安装。</p>
+        </div>
+      </div>
+      <div class="trial">
+        <div class="trial__col">
+          <label class="trial__label" for="trialInput" data-i18n="trial.inputLabel">输入要翻译的文字</label>
+          <textarea id="trialInput" class="trial__input" rows="4" maxlength="500" placeholder="输入英文或中文…" data-i18n-ph="trial.ph" aria-describedby="trialCount"></textarea>
+          <div class="trial__meta"><span id="trialDir" class="trial__dir"></span><span id="trialCount">0 / 500</span></div>
+        </div>
+        <div class="trial__mid">
+          <button type="button" class="trial__swap" id="trialSwap" aria-label="交换翻译方向" data-i18n-aria="trial.swap"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4"/><path d="M3 8h13"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8"/></svg></button>
+        </div>
+        <div class="trial__col">
+          <label class="trial__label" for="trialOut" data-i18n="trial.outLabel">译文</label>
+          <textarea id="trialOut" class="trial__input" rows="4" readonly placeholder="译文会出现在这里" data-i18n-ph="trial.outPh"></textarea>
+          <div class="trial__meta"><span id="trialStatus" role="status"></span><button type="button" class="btn btn--secondary trial__copy" id="trialCopy" data-i18n="trial.copy">复制译文</button></div>
+        </div>
+      </div>
+      <div class="trial__bar">
+        <button type="button" class="btn btn--primary" id="trialBtn" data-i18n="trial.btn">翻译</button>
+        <span class="trial__examples" role="group" aria-label="试译示例">
+          <button type="button" class="btn btn--secondary" data-ex="How does virtual memory work?">How does virtual memory work?</button>
+          <button type="button" class="btn btn--secondary" data-ex="内存管理是怎么工作的？">内存管理是怎么工作的？</button>
+          <button type="button" class="btn btn--secondary" data-ex="thx for the review, brb">thx for the review, brb</button>
+        </span>
+      </div>
+      <p class="trial__note" data-i18n="trial.note">试用走 MyMemory 免费端点，文字会发往其服务器，日常额度有限，请勿输入敏感内容。正式版在 Mac 本地运行，按 ⌃⌘M 随时唤起。</p>
+    </div>
+  </section>
+
   <!-- SELECT: the product on the thing it works on, the text being read -->
   <section class="section" id="select" aria-labelledby="select-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <div class="span-5"><h2 id="select-h">选中的文字直接进入翻译窗口</h2></div>
+        <div class="span-5"><h2 id="select-h" data-i18n="select.h">选中的文字直接进入翻译窗口</h2></div>
         <div class="span-6 start-7 stack-4">
-          <p class="t-lead">在浏览器或编辑器里选中一段英文，按 ⌃⌘M，QuickTranslate 读取选中的内容并填进输入框，译文随即出现。不切换应用，不抢焦点。</p>
-          <a class="link" href="#faq-access">查看权限说明</a>
+          <p class="t-lead" data-i18n="select.lead">在浏览器或编辑器里选中一段英文，按 ⌃⌘M，QuickTranslate 读取选中的内容并填进输入框，译文随即出现。不切换应用，不抢焦点。</p>
+          <a class="link" href="#faq-access" data-i18n="select.link">查看权限说明</a>
         </div>
       </div>
       <div class="app ui fill" data-ui-pause-host>
-        <div class="ed" role="img" aria-label="代码编辑器 buffer.h：第 3 行的 Memory management 被选中">
+        <div class="ed" role="img" aria-label="代码编辑器 buffer.h：第 3 行的 Memory management 被选中" data-i18n-aria="select.edAria">
           <div class="ed__bar"><span class="ed__dots"><i></i><i></i><i></i></span><span class="ed__title">buffer.h</span><span class="ed__meta">Qtrans</span></div>
           <div class="ed__code ed__code--d">
 <div class="ed__ln"><i>1</i><span><span class="c">// buffer.h — a growable byte buffer for the network layer</span></span></div>
@@ -612,7 +676,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 <div class="ed__ln"><span>  <span class="k">void</span> reserve(<span class="t">std</span>::<span class="t">size_t</span> n);</span></div>
           </div>
         </div>
-        <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 Memory management，译文“内存管理”">
+        <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 Memory management，译文“内存管理”" data-i18n-aria="select.qtAria">
           <div class="qt__head" aria-hidden="true">
             <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
             <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
@@ -640,8 +704,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   <!-- PROMISE: the product's own goal (docs/PRODUCT.md §2), one statement set very large -->
   <section class="section" id="promise" data-moment="letters-assemble" data-statement aria-labelledby="promise-h">
     <div class="wrap">
-      <h2 class="mo-la__type" id="promise-h">按一下，<br>就出来。</h2>
-      <p class="mo-la__sub">译文出现在当前窗口之上，光标已经在输入框里，接着打字就行。</p>
+      <h2 class="mo-la__type" id="promise-h" data-i18n-html="promise.h">按一下，<br>就出来。</h2>
+      <p class="mo-la__sub" data-i18n="promise.sub">译文出现在当前窗口之上，光标已经在输入框里，接着打字就行。</p>
       <div class="promise__keys ui" aria-hidden="true"><kbd>⌃</kbd><kbd>⌘</kbd><kbd>M</kbd></div>
     </div>
   </section>
@@ -651,16 +715,16 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     <div class="wrap">
       <div class="group">
         <div class="section-head section-head--row">
-          <div><h2 id="features-h">翻译窗口的四个细节。 <span class="muted"><span style="white-space:nowrap">速度、键盘和方向</span>都按原生习惯来。</span></h2></div>
-          <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/PRODUCT.md">阅读产品文档</a>
+          <div><h2 id="features-h" data-i18n-html="features.h">翻译窗口的四个细节。 <span class="muted"><span style="white-space:nowrap">速度、键盘和方向</span>都按原生习惯来。</span></h2></div>
+          <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/PRODUCT.md" data-i18n="features.docLink">阅读产品文档</a>
         </div>
         <div class="grid">
           <article class="card card--row card--open span-6">
-            <h3>用快捷键完成每一步</h3>
-            <p>⌃⌘M 唤起，Esc 关闭，⌘C 复制译文。<span class="only-desk">⌘↵ 立即翻译，全程不需要鼠标。</span></p>
+            <h3 data-i18n="features.c1t">用快捷键完成每一步</h3>
+            <p data-i18n-html="features.c1p">⌃⌘M 唤起，Esc 关闭，⌘C 复制译文。<span class="only-desk">⌘↵ 立即翻译，全程不需要鼠标。</span></p>
             <div class="panel">
               <div class="stage"><div class="at-rise fit" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:64px;--ay-sm:16px">
-                <div class="ui ui-panel qt-keys" role="img" aria-label="快捷键：⌃⌘M 唤起或关闭，Esc 关闭，⌘C 复制译文，⌘↵ 立即翻译">
+                <div class="ui ui-panel qt-keys" role="img" aria-label="快捷键：⌃⌘M 唤起或关闭，Esc 关闭，⌘C 复制译文，⌘↵ 立即翻译" data-i18n-aria="features.keysAria">
                   <div class="qt-keys__row"><span class="qt-keys__keys"><kbd>⌃</kbd><kbd>⌘</kbd><kbd>M</kbd></span><span>唤起或关闭</span></div>
                   <div class="qt-keys__row"><span class="qt-keys__keys"><kbd>Esc</kbd></span><span>关闭</span></div>
                   <div class="qt-keys__row"><span class="qt-keys__keys"><kbd>⌘</kbd><kbd>C</kbd></span><span>复制译文</span></div>
@@ -670,11 +734,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
             </div>
           </article>
           <article class="card card--row card--open span-6">
-            <h3>自动判断中英方向</h3>
-            <p>英文译成中文，中文译成英文。<span class="only-desk">语言检测在本地完成，不发网络请求，也可以在窗口左上角手动固定方向。</span></p>
+            <h3 data-i18n="features.c2t">自动判断中英方向</h3>
+            <p data-i18n-html="features.c2p">英文译成中文，中文译成英文。<span class="only-desk">语言检测在本地完成，不发网络请求，也可以在窗口左上角手动固定方向。</span></p>
             <div class="panel">
               <div class="stage"><div class="at-right" style="--ax:64px;--ay:calc(100% - 248px);--ay-sm:16px">
-                <div class="ui ui-panel qt-menu" role="img" aria-label="翻译方向菜单：自动检测（中英互译）、翻译成 English、翻译成 中文">
+                <div class="ui ui-panel qt-menu" role="img" aria-label="翻译方向菜单：自动检测（中英互译）、翻译成 English、翻译成 中文" data-i18n-aria="features.menuAria">
                   <div class="qt-menu__badge"><span class="qt__dir" style="background:var(--u-fill);box-shadow:inset 0 0 0 1px var(--u-line)">自动检测 · 中英互译<svg viewBox="0 0 24 24" style="width:9px;height:9px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span></div>
                   <div class="qt-menu__list">
                     <div class="qt-menu__item is-on"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>自动检测（中英互译）</div>
@@ -690,11 +754,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
       </div>
       <div class="grid">
         <article class="card card--row card--open span-6">
-          <h3>边输入边翻译</h3>
-          <p>停止输入 250 毫秒后开始翻译，新输入会取消上一次请求。<span class="only-desk">粘贴和选中的文字跳过等待。</span></p>
+          <h3 data-i18n="features.c3t">边输入边翻译</h3>
+          <p data-i18n-html="features.c3p">停止输入 250 毫秒后开始翻译，新输入会取消上一次请求。<span class="only-desk">粘贴和选中的文字跳过等待。</span></p>
           <div class="panel">
             <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:440px;--ax:max(24px, 50% - 220px);--ay:48px;--ay-sm:16px" data-ui-loop>
-              <div class="qt" data-ui="qt-type" role="img" aria-label="QuickTranslate 翻译窗口：输入 What is a race condition?，译文“什么是竞争条件？”">
+              <div class="qt" data-ui="qt-type" role="img" aria-label="QuickTranslate 翻译窗口：输入 What is a race condition?，译文“什么是竞争条件？”" data-i18n-aria="features.typeAria">
                 <div class="qt__head" aria-hidden="true">
                   <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
                   <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
@@ -713,11 +777,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
           </div>
         </article>
         <article class="card card--row card--open span-6">
-          <h3>拖动调整面板</h3>
-          <p>拖动分隔条改变原句、译文和词典卡片的高度，<span class="only-desk">拖四角缩放整个窗口。</span></p>
+          <h3 data-i18n="features.c4t">拖动调整面板</h3>
+          <p data-i18n-html="features.c4p">拖动分隔条改变原句、译文和词典卡片的高度，<span class="only-desk">拖四角缩放整个窗口。</span></p>
           <div class="panel">
             <div class="stage stage--fade-b"><div class="at-corner" style="--ax:32px;--ay:48px;--ay-sm:16px">
-              <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口的三个区域：原句、译文、词典卡片，之间有可拖动的分隔条">
+              <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口的三个区域：原句、译文、词典卡片，之间有可拖动的分隔条" data-i18n-aria="features.dictAria">
                 <div class="qt__head" aria-hidden="true">
                   <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
                   <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
@@ -752,32 +816,31 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   <section class="section" id="engine" aria-labelledby="engine-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <div class="span-5"><h2 id="engine-h">四个端点同时请求，<br>先返回的胜出</h2></div>
+        <div class="span-5"><h2 id="engine-h" data-i18n-html="engine.h">多端点错峰竞速，<br>先返回的胜出</h2></div>
         <div class="span-6 start-7 stack-4">
-          <p class="t-lead">QuickTranslate 同时把文字发给 ldfy、Google、Google Mobile 和 MyMemory。<span class="only-desk">任何一条先成功，结果立刻上屏，其余请求随即取消。</span></p>
-          <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/ARCHITECTURE.md">阅读架构文档</a>
+          <p class="t-lead" data-i18n-html="engine.lead">QuickTranslate 把文字发给 Google、ldfy 和 MyMemory，错峰竞速。<span class="only-desk">任何一条先成功，结果立刻上屏，其余请求随即取消。</span></p>
+          <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/ARCHITECTURE.md" data-i18n="engine.docLink">阅读架构文档</a>
         </div>
       </div>
       <div class="frame" style="margin-top:var(--s-7)">
-        <div class="dg" data-diagram='{"layout":"lanes","alt":"原文经过竞速，同时发往 ldfy、Google、Google Mobile 和 MyMemory，先返回的结果成为译文。","input":{"label":"原文","icon":"ui:file-text","sub":"语言已检测","kindCompact":"pill"},"core":{"label":"竞速","icon":"ui:zap"},"lanes":[{"label":"ldfy","icon":"ui:key-round","meta":"Keychain","kindCompact":"pill"},{"label":"Google","icon":"ui:globe","meta":"免 Key","kindCompact":"pill"},{"label":"Google Mobile","icon":"ui:smartphone","meta":"免 Key","kindCompact":"pill"},{"label":"MyMemory","icon":"ui:cloud","meta":"每日配额","kindCompact":"pill"}],"output":{"label":"译文","icon":"ui:check","done":true,"kindCompact":"pill"}}'></div>
+        <div class="dg" data-diagram='{"layout":"lanes","alt":"原文经过多端点错峰竞速：Google 立即发起，ldfy 与 MyMemory 依次延迟 250 毫秒，先返回的结果成为译文。","input":{"label":"原文","icon":"ui:file-text","sub":"语言已检测","kindCompact":"pill"},"core":{"label":"竞速","icon":"ui:zap"},"lanes":[{"label":"Google","icon":"ui:globe","meta":"免 Key","kindCompact":"pill"},{"label":"ldfy","icon":"ui:key-round","meta":"Keychain","kindCompact":"pill"},{"label":"MyMemory","icon":"ui:cloud","meta":"每日配额","kindCompact":"pill"}],"output":{"label":"译文","icon":"ui:check","done":true,"kindCompact":"pill"}}'></div>
       </div>
       <div class="race-wrap">
-        <ol class="race only-phone ui" role="img" aria-label="原文经过竞速，同时发往 ldfy、Google、Google Mobile 和 MyMemory，先返回的结果成为译文。">
-          <li class="race__step"><b>原文</b><span>语言已检测</span></li>
-          <li class="race__core">竞速</li>
+        <ol class="race only-phone ui" role="img" aria-label="原文经过多端点错峰竞速：Google 立即发起，ldfy 与 MyMemory 依次延迟 250 毫秒，先返回的结果成为译文。" data-i18n-aria="engine.raceAria">
+          <li class="race__step"><b data-i18n="race.in">原文</b><span data-i18n="race.sub1">语言已检测</span></li>
+          <li class="race__core" data-i18n="race.core">竞速</li>
           <li class="race__lanes">
+            <span><b>Google</b><i data-i18n="race.mFree">免 Key</i></span>
             <span><b>ldfy</b><i>Keychain</i></span>
-            <span><b>Google</b><i>免 Key</i></span>
-            <span><b>Google Mobile</b><i>免 Key</i></span>
-            <span><b>MyMemory</b><i>每日配额</i></span>
+            <span><b>MyMemory</b><i data-i18n="race.mQuota">每日配额</i></span>
           </li>
-          <li class="race__step"><b>译文</b><span>先返回的胜出</span></li>
+          <li class="race__step"><b data-i18n="race.out">译文</b><span data-i18n="race.sub2">先返回的胜出</span></li>
         </ol>
       </div>
       <ul class="grid facts">
-        <li class="span-4">失败的端点冷却 60 秒，期间不再参与竞速。</li>
-        <li class="span-4">冷却期满自动重新试探，切换网络或 VPN 不用重启。</li>
-        <li class="span-4">全部端点都在冷却时放行全部。</li>
+        <li class="span-4" data-i18n="engine.f1">失败的端点冷却 60 秒，期间不再参与竞速。</li>
+        <li class="span-4" data-i18n="engine.f2">冷却期满自动重新试探，切换网络或 VPN 不用重启。</li>
+        <li class="span-4" data-i18n="engine.f3">全部端点都在冷却时放行全部。</li>
       </ul>
     </div>
   </section>
@@ -788,35 +851,35 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
       <div class="grid grid--top fill">
         <div class="span-5">
           <div class="section-head">
-            <h2 id="scenarios-h">翻译窗口的三种用法</h2>
-            <p>同一个窗口，根据输入给出不同的结果。</p>
+            <h2 id="scenarios-h" data-i18n="scenarios.h">翻译窗口的三种用法</h2>
+            <p data-i18n="scenarios.lead">同一个窗口，根据输入给出不同的结果。</p>
           </div>
           <div class="stack-4">
             <div class="tabs" role="tablist" aria-label="翻译窗口的用法">
-              <button class="tab" type="button" role="tab" id="tab-1" aria-controls="panel-1 screen-1" aria-selected="true">查单词</button>
-              <button class="tab" type="button" role="tab" id="tab-2" aria-controls="panel-2 screen-2" aria-selected="false" tabindex="-1">读文档</button>
-              <button class="tab" type="button" role="tab" id="tab-3" aria-controls="panel-3 screen-3" aria-selected="false" tabindex="-1">聊口语</button>
+              <button class="tab" type="button" role="tab" id="tab-1" aria-controls="panel-1 screen-1" aria-selected="true" data-i18n="scenarios.tab1">查单词</button>
+              <button class="tab" type="button" role="tab" id="tab-2" aria-controls="panel-2 screen-2" aria-selected="false" tabindex="-1" data-i18n="scenarios.tab2">读文档</button>
+              <button class="tab" type="button" role="tab" id="tab-3" aria-controls="panel-3 screen-3" aria-selected="false" tabindex="-1" data-i18n="scenarios.tab3">聊口语</button>
             </div>
             <div class="panels">
               <div class="stack-4" id="panel-1" role="tabpanel" aria-labelledby="tab-1">
-                <p class="t-lead">输入单个单词，译文下方会出现词典卡片：音标、按词性分组的释义，还能用系统语音朗读。<span class="only-desk">卡片在译文上屏之后才加载，不拖慢翻译。</span></p>
-                <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/DECISIONS.md">阅读决策记录</a>
+                <p class="t-lead" data-i18n-html="scenarios.p1">输入单个单词，译文下方会出现词典卡片：音标、按词性分组的释义，还能用系统语音朗读。<span class="only-desk">卡片在译文上屏之后才加载，不拖慢翻译。</span></p>
+                <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/DECISIONS.md" data-i18n="scenarios.l1">阅读决策记录</a>
               </div>
               <div class="stack-4" id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden>
-                <p class="t-lead">技术文档里的术语和代码保持原样。Use std::vector to manage dynamic arrays. 译为“使用 std::vector 管理动态数组。”</p>
-                <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/Tests/Fixtures/translation_cases.json">查看测试语料</a>
+                <p class="t-lead" data-i18n="scenarios.p2">技术文档里的术语和代码保持原样。Use std::vector to manage dynamic arrays. 译为“使用 std::vector 管理动态数组。”</p>
+                <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/Tests/Fixtures/translation_cases.json" data-i18n="scenarios.l2">查看测试语料</a>
               </div>
               <div class="stack-4" id="panel-3" role="tabpanel" aria-labelledby="tab-3" hidden>
-                <p class="t-lead">u、thx、brb 这类缩写先还原成规范拼写，再送去翻译。thx for the review, brb 译为“感谢您的评论，马上回来”。</p>
-                <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/QuickTranslate/Services/SlangExpander.swift">查看缩写词表</a>
+                <p class="t-lead" data-i18n="scenarios.p3">u、thx、brb 这类缩写先还原成规范拼写，再送去翻译。thx for the review, brb 译为“感谢您的评论，马上回来”。</p>
+                <a class="link" href="https://github.com/d2025440304-ops/Qtrans/blob/main/QuickTranslate/Services/SlangExpander.swift" data-i18n="scenarios.l3">查看缩写词表</a>
               </div>
             </div>
           </div>
         </div>
         <div class="frame frame--split frame--lit frame--fill span-6 start-7">
-          <div class="stage" role="img" aria-label="QuickTranslate 翻译窗口的三种状态：查单词时显示词典卡片，读文档时保留代码，聊口语时先还原缩写">
+          <div class="stage" role="img" aria-label="QuickTranslate 翻译窗口的三种状态：查单词时显示词典卡片，读文档时保留代码，聊口语时先还原缩写" data-i18n-aria="scenarios.stageAria">
             <div class="at-corner" id="screen-1">
-              <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 buffer，译文“缓冲”，词典卡片显示音标 ˈbəfər 和名词释义“缓冲；缓冲器；缓和”">
+              <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 buffer，译文“缓冲”，词典卡片显示音标 ˈbəfər 和名词释义“缓冲；缓冲器；缓和”" data-i18n-aria="scenarios.qt1Aria">
                 <div class="qt__head" aria-hidden="true">
                   <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
                   <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
@@ -842,7 +905,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
               </div>
             </div>
             <div class="at-corner" id="screen-2" hidden>
-              <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 Use std::vector to manage dynamic arrays.，译文“使用 std::vector 管理动态数组。”">
+              <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 Use std::vector to manage dynamic arrays.，译文“使用 std::vector 管理动态数组。”" data-i18n-aria="scenarios.qt2Aria">
                 <div class="qt__head" aria-hidden="true">
                   <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
                   <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
@@ -859,7 +922,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
               </div>
             </div>
             <div class="at-corner" id="screen-3" hidden>
-              <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 thx for the review, brb，译文“感谢您的评论，马上回来”">
+              <div class="qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 thx for the review, brb，译文“感谢您的评论，马上回来”" data-i18n-aria="scenarios.qt3Aria">
                 <div class="qt__head" aria-hidden="true">
                   <span class="qt__dir">English → 中文<svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
                   <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
@@ -885,15 +948,15 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   <section class="section" id="build" aria-labelledby="build-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <div class="span-5"><h2 id="build-h">安装与构建</h2></div>
+        <div class="span-5"><h2 id="build-h" data-i18n="build.h">安装与构建</h2></div>
         <div class="span-6 start-7 stack-4">
-          <p class="t-lead">下载 DMG 双击安装，或用 Xcode 打开工程按 ⌘R 运行。应用常驻菜单栏，按 ⌃⌘M 唤起窗口。</p>
-          <a class="link" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg">下载 DMG</a>
+          <p class="t-lead" data-i18n="build.lead">下载 DMG 双击安装，或用 Xcode 打开工程按 ⌘R 运行。应用常驻菜单栏，按 ⌃⌘M 唤起窗口。</p>
+          <a class="link" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg" data-i18n="cta.download">下载 DMG</a>
         </div>
       </div>
       <div class="frame frame--lit" style="margin-top:var(--s-6)">
         <div class="stage"><div class="at-rise fit">
-          <div class="ui ui-panel ui-term qt-term" role="img" aria-label="终端：克隆仓库，进入目录，打开工程，运行测试，131 个测试全部通过">
+          <div class="ui ui-panel ui-term qt-term" role="img" aria-label="终端：克隆仓库，进入目录，打开工程，运行测试，131 个测试全部通过" data-i18n-aria="build.termAria">
             <div class="ui-term__head">
               <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="ui-term__title">zsh</span>
@@ -915,10 +978,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         </div></div>
       </div>
       <ul class="grid facts">
-        <li class="span-3"><b>macOS 26 及以上</b><span>界面用到 Liquid Glass 等系统 API</span></li>
-        <li class="span-3"><b>Xcode 26 及以上</b><span>构建和运行测试都需要</span></li>
-        <li class="span-3"><b>Swift 6 严格并发</b><span>网络请求不占用主线程</span></li>
-        <li class="span-3"><b>131 个单元测试</b><span>竞速熔断、缓存、语言检测</span></li>
+        <li class="span-3"><b data-i18n="build.f1b">macOS 26 及以上</b><span data-i18n="build.f1s">界面用到 Liquid Glass 等系统 API</span></li>
+        <li class="span-3"><b data-i18n="build.f2b">Xcode 26 及以上</b><span data-i18n="build.f2s">构建和运行测试都需要</span></li>
+        <li class="span-3"><b data-i18n="build.f3b">Swift 6 严格并发</b><span data-i18n="build.f3s">网络请求不占用主线程</span></li>
+        <li class="span-3"><b data-i18n="build.f4b">131 个单元测试</b><span data-i18n="build.f4s">竞速熔断、缓存、语言检测</span></li>
       </ul>
     </div>
   </section>
@@ -929,11 +992,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
       <div class="grid grid--top">
         <div class="span-5">
           <div class="section-head">
-            <h2 id="faq-h">常见问题</h2>
-            <p class="only-desk">关于权限、隐私和翻译端点。</p>
+            <h2 id="faq-h" data-i18n="faq.h">常见问题</h2>
+            <p class="only-desk" data-i18n="faq.intro">关于权限、隐私和翻译端点。</p>
           </div>
-          <a class="link only-desk" href="https://github.com/d2025440304-ops/Qtrans/issues">在 GitHub 提问</a>
-          <div class="perm perm--side ui" role="img" aria-label="系统设置的辅助功能列表：QuickTranslate 的开关已打开">
+          <a class="link only-desk" href="https://github.com/d2025440304-ops/Qtrans/issues" data-i18n="faq.askLink">在 GitHub 提问</a>
+          <div class="perm perm--side ui" role="img" aria-label="系统设置的辅助功能列表：QuickTranslate 的开关已打开" data-i18n-aria="faq.permAria">
             <p class="perm__title">辅助功能</p>
             <div class="perm__row">
               <span class="perm__icon"><span class="mark" data-mark="stack" aria-hidden="true"></span></span>
@@ -944,9 +1007,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         </div>
         <div class="faq span-6 start-7">
           <div class="faq__item" id="faq-access">
-            <h3>读取选中文字需要什么权限？</h3>
-            <p>需要辅助功能权限，在“系统设置 → 隐私与安全性 → 辅助功能”里打开。<span class="only-wide">打开之后，选中的文字会自动读入。</span><span class="only-desk">不授权也能用，手动输入照常翻译。</span></p>
-            <div class="perm perm--item" role="img" aria-label="系统设置的辅助功能列表：QuickTranslate 的开关已打开">
+            <h3 data-i18n="faq.q1h">读取选中文字需要什么权限？</h3>
+            <p data-i18n-html="faq.q1p">需要辅助功能权限，在“系统设置 → 隐私与安全性 → 辅助功能”里打开。<span class="only-wide">打开之后，选中的文字会自动读入。</span><span class="only-desk">不授权也能用，手动输入照常翻译。</span></p>
+            <div class="perm perm--item" role="img" aria-label="系统设置的辅助功能列表：QuickTranslate 的开关已打开" data-i18n-aria="faq.permAria">
               <p class="perm__title">辅助功能</p>
               <div class="perm__row">
                 <span class="perm__icon"><span class="mark" data-mark="stack" aria-hidden="true"></span></span>
@@ -956,24 +1019,24 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
             </div>
           </div>
           <div class="faq__item">
-            <h3>翻译时文字会发给谁？</h3>
-            <p>免费端点会把待翻译的文字发给 Google 和 MyMemory 的服务器。<span class="only-desk">配置 ldfy 的 Key 后还会发给 ldfy。</span><span class="only-wide">这些端点不是官方 API，可能随时变动或失效。</span></p>
+            <h3 data-i18n="faq.q2h">翻译时文字会发给谁？</h3>
+            <p data-i18n-html="faq.q2p">免费端点会把待翻译的文字发给 Google 和 MyMemory 的服务器。<span class="only-desk">配置 ldfy 的 Key 后还会发给 ldfy。</span><span class="only-wide">这些端点不是官方 API，可能随时变动或失效。</span></p>
           </div>
           <div class="faq__item">
-            <h3>我的文字会被记录吗？</h3>
-            <p>不会。选中的文字只进入翻译流程，不写进任何日志。<span class="only-desk">API Key 只存在 macOS Keychain 里，不上传、不进仓库。应用不需要账号。</span></p>
+            <h3 data-i18n="faq.q3h">我的文字会被记录吗？</h3>
+            <p data-i18n-html="faq.q3p">不会。选中的文字只进入翻译流程，不写进任何日志。<span class="only-desk">API Key 只存在 macOS Keychain 里，不上传、不进仓库。应用不需要账号。</span></p>
           </div>
           <div class="faq__item">
-            <h3>支持哪些翻译方向？</h3>
-            <p>自动检测：英文译成中文，其余语言译成英文。<span class="only-desk">也可以在窗口左上角手动固定为英文或中文。</span></p>
+            <h3 data-i18n="faq.q4h">支持哪些翻译方向？</h3>
+            <p data-i18n-html="faq.q4p">自动检测：英文译成中文，其余语言译成英文。<span class="only-desk">也可以在窗口左上角手动固定为英文或中文。</span></p>
           </div>
           <div class="faq__item only-desk">
-            <h3>可以换成 DeepL 或官方 API 吗？</h3>
-            <p>可以。实现 TranslationProvider 协议里的一个方法。<span class="only-wide">新的服务就能加进竞速链。</span></p>
+            <h3 data-i18n="faq.q5h">可以换成 DeepL 或官方 API 吗？</h3>
+            <p data-i18n-html="faq.q5p">可以。实现 TranslationProvider 协议里的一个方法。<span class="only-wide">新的服务就能加进竞速链。</span></p>
           </div>
           <div class="faq__item">
-            <h3>有安装包吗？</h3>
-            <p>有。下载 DMG 后双击「安装.command」安装即可。<span class="only-desk">未经 Apple 公证，手动打开请右键确认一次；也可源码构建。</span></p>
+            <h3 data-i18n="faq.q6h">有安装包吗？</h3>
+            <p data-i18n-html="faq.q6p">有。下载 DMG 后双击「安装.command」安装即可。<span class="only-desk">未经 Apple 公证，手动打开请右键确认一次；也可源码构建。</span></p>
           </div>
         </div>
       </div>
@@ -985,24 +1048,24 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   <div class="wrap">
     <div class="closing__cta close--type">
       <div class="section-head">
-        <h2 id="close-h">下载 DMG，<br>在你的 Mac 上安装</h2>
-        <p>MIT 许可，macOS 26 及以上，Xcode 26 及以上。</p>
+        <h2 id="close-h" data-i18n-html="footer.h">下载 DMG，<br>在你的 Mac 上安装</h2>
+        <p data-i18n="footer.lead">MIT 许可，macOS 26 及以上，Xcode 26 及以上。</p>
       </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg">下载 DMG<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <a class="btn btn--primary btn--xl btn--wide" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg"><span data-i18n="cta.download">下载 DMG</span><svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
     <div class="closing__links">
       <div class="grid">
         <div class="span-4 stack-4">
           <a class="footer__mark" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>QuickTranslate</a>
-          <p class="footer__lede">macOS 上的即时翻译入口。</p>
+          <p class="footer__lede" data-i18n="footer.lede">macOS 上的即时翻译入口。</p>
         </div>
-        <div class="span-2 footer__col"><h3>功能</h3><ul><li><a href="#select">选中即译</a></li><li><a href="#features">窗口细节</a></li><li><a href="#promise">按一下就出来</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>翻译引擎</h3><ul><li><a href="#engine">四路竞速</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/ARCHITECTURE.md">架构文档</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/DECISIONS.md">决策记录</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>使用场景</h3><ul><li><a href="#scenarios">三种用法</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>构建</h3><ul><li><a href="#build">安装与构建</a></li><li><a href="#faq">常见问题</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/issues">问题反馈</a></li></ul></div>
+        <div class="span-2 footer__col"><h3 data-i18n="footer.c1h">功能</h3><ul><li><a href="#select" data-i18n="footer.l1">选中即译</a></li><li><a href="#features" data-i18n="footer.l2">窗口细节</a></li><li><a href="#promise" data-i18n="footer.l3">按一下就出来</a></li></ul></div>
+        <div class="span-2 footer__col"><h3 data-i18n="footer.c2h">翻译引擎</h3><ul><li><a href="#engine" data-i18n="footer.l4">多路竞速</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/ARCHITECTURE.md" data-i18n="footer.l5">架构文档</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/blob/main/docs/DECISIONS.md" data-i18n="footer.l6">决策记录</a></li></ul></div>
+        <div class="span-2 footer__col"><h3 data-i18n="footer.c3h">使用场景</h3><ul><li><a href="#scenarios" data-i18n="footer.l7">三种用法</a></li></ul></div>
+        <div class="span-2 footer__col"><h3 data-i18n="footer.c4h">构建</h3><ul><li><a href="#build" data-i18n="footer.l8">安装与构建</a></li><li><a href="#faq" data-i18n="footer.l9">常见问题</a></li><li><a href="https://github.com/d2025440304-ops/Qtrans/issues" data-i18n="footer.l10">问题反馈</a></li></ul></div>
       </div>
       <div class="footer__legal">
-        <span>&copy; 2026 QuickTranslate &nbsp; <a href="https://github.com/d2025440304-ops/Qtrans/blob/main/LICENSE">MIT 许可</a></span>
+        <span data-i18n-html="footer.legal">&copy; 2026 QuickTranslate &nbsp; <a href="https://github.com/d2025440304-ops/Qtrans/blob/main/LICENSE">MIT 许可</a></span>
         <div class="socials"></div>
       </div>
     </div>
@@ -1076,6 +1139,123 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
   addEventListener('scroll', mark, { passive: true });
   addEventListener('resize', mark);
   mark();
+})();
+</script>
+
+<script>
+/* 中英整页切换（localStorage 记住偏好）+ 一键试用区：MyMemory 免费端点直连，自动判向，新输入取消旧请求。
+   试用说明里明示文字会发往 MyMemory 服务器；本页不记录、不落盘用户输入（除浏览器内存）。 */
+(() => {
+  const ZH = { text: {"nav.trial":"试用","nav.features":"功能","nav.engine":"翻译引擎","nav.scenarios":"使用场景","nav.build":"构建","nav.faq":"常见问题","cta.download":"下载 DMG","hero.notice":"macOS 26 及以上","cta.try":"在线试用","trial.h":"不装也能先试一下","trial.lead":"在这里直接输入文字试译。方向自动判断，停止输入片刻后自动翻译，不用先下载安装。","trial.inputLabel":"输入要翻译的文字","trial.outLabel":"译文","trial.copy":"复制译文","trial.btn":"翻译","trial.note":"试用走 MyMemory 免费端点，文字会发往其服务器，日常额度有限，请勿输入敏感内容。正式版在 Mac 本地运行，按 ⌃⌘M 随时唤起。","select.h":"选中的文字直接进入翻译窗口","select.lead":"在浏览器或编辑器里选中一段英文，按 ⌃⌘M，QuickTranslate 读取选中的内容并填进输入框，译文随即出现。不切换应用，不抢焦点。","select.link":"查看权限说明","promise.sub":"译文出现在当前窗口之上，光标已经在输入框里，接着打字就行。","features.docLink":"阅读产品文档","features.c1t":"用快捷键完成每一步","features.c2t":"自动判断中英方向","features.c3t":"边输入边翻译","features.c4t":"拖动调整面板","engine.docLink":"阅读架构文档","race.in":"原文","race.sub1":"语言已检测","race.core":"竞速","race.mFree":"免 Key","race.mQuota":"每日配额","race.out":"译文","race.sub2":"先返回的胜出","engine.f1":"失败的端点冷却 60 秒，期间不再参与竞速。","engine.f2":"冷却期满自动重新试探，切换网络或 VPN 不用重启。","engine.f3":"全部端点都在冷却时放行全部。","scenarios.h":"翻译窗口的三种用法","scenarios.lead":"同一个窗口，根据输入给出不同的结果。","scenarios.tab1":"查单词","scenarios.tab2":"读文档","scenarios.tab3":"聊口语","scenarios.l1":"阅读决策记录","scenarios.p2":"技术文档里的术语和代码保持原样。Use std::vector to manage dynamic arrays. 译为“使用 std::vector 管理动态数组。”","scenarios.l2":"查看测试语料","scenarios.p3":"u、thx、brb 这类缩写先还原成规范拼写，再送去翻译。thx for the review, brb 译为“感谢您的评论，马上回来”。","scenarios.l3":"查看缩写词表","build.h":"安装与构建","build.lead":"下载 DMG 双击安装，或用 Xcode 打开工程按 ⌘R 运行。应用常驻菜单栏，按 ⌃⌘M 唤起窗口。","build.f1b":"macOS 26 及以上","build.f1s":"界面用到 Liquid Glass 等系统 API","build.f2b":"Xcode 26 及以上","build.f2s":"构建和运行测试都需要","build.f3b":"Swift 6 严格并发","build.f3s":"网络请求不占用主线程","build.f4b":"131 个单元测试","build.f4s":"竞速熔断、缓存、语言检测","faq.h":"常见问题","faq.intro":"关于权限、隐私和翻译端点。","faq.askLink":"在 GitHub 提问","faq.q1h":"读取选中文字需要什么权限？","faq.q2h":"翻译时文字会发给谁？","faq.q3h":"我的文字会被记录吗？","faq.q4h":"支持哪些翻译方向？","faq.q5h":"可以换成 DeepL 或官方 API 吗？","faq.q6h":"有安装包吗？","footer.lead":"MIT 许可，macOS 26 及以上，Xcode 26 及以上。","footer.lede":"macOS 上的即时翻译入口。","footer.c1h":"功能","footer.l1":"选中即译","footer.l2":"窗口细节","footer.l3":"按一下就出来","footer.c2h":"翻译引擎","footer.l4":"多路竞速","footer.l5":"架构文档","footer.l6":"决策记录","footer.c3h":"使用场景","footer.l7":"三种用法","footer.c4h":"构建","footer.l8":"安装与构建","footer.l9":"常见问题","footer.l10":"问题反馈"}, html: {"hero.h1":"QuickTranslate：<br>macOS <span style=\"white-space:nowrap\">即时翻译工具</span>","hero.lead":"看到不认识的英文，按 ⌃⌘M，翻译窗口立刻出现。<br>选中的文字自动读入，多个端点错峰竞速，先返回的结果上屏。","promise.h":"按一下，<br>就出来。","features.h":"翻译窗口的四个细节。 <span class=\"muted\"><span style=\"white-space:nowrap\">速度、键盘和方向</span>都按原生习惯来。</span>","features.c1p":"⌃⌘M 唤起，Esc 关闭，⌘C 复制译文。<span class=\"only-desk\">⌘↵ 立即翻译，全程不需要鼠标。</span>","features.c2p":"英文译成中文，中文译成英文。<span class=\"only-desk\">语言检测在本地完成，不发网络请求，也可以在窗口左上角手动固定方向。</span>","features.c3p":"停止输入 250 毫秒后开始翻译，新输入会取消上一次请求。<span class=\"only-desk\">粘贴和选中的文字跳过等待。</span>","features.c4p":"拖动分隔条改变原句、译文和词典卡片的高度，<span class=\"only-desk\">拖四角缩放整个窗口。</span>","engine.h":"多端点错峰竞速，<br>先返回的胜出","engine.lead":"QuickTranslate 把文字发给 Google、ldfy 和 MyMemory，错峰竞速。<span class=\"only-desk\">任何一条先成功，结果立刻上屏，其余请求随即取消。</span>","scenarios.p1":"输入单个单词，译文下方会出现词典卡片：音标、按词性分组的释义，还能用系统语音朗读。<span class=\"only-desk\">卡片在译文上屏之后才加载，不拖慢翻译。</span>","faq.q1p":"需要辅助功能权限，在“系统设置 → 隐私与安全性 → 辅助功能”里打开。<span class=\"only-wide\">打开之后，选中的文字会自动读入。</span><span class=\"only-desk\">不授权也能用，手动输入照常翻译。</span>","faq.q2p":"免费端点会把待翻译的文字发给 Google 和 MyMemory 的服务器。<span class=\"only-desk\">配置 ldfy 的 Key 后还会发给 ldfy。</span><span class=\"only-wide\">这些端点不是官方 API，可能随时变动或失效。</span>","faq.q3p":"不会。选中的文字只进入翻译流程，不写进任何日志。<span class=\"only-desk\">API Key 只存在 macOS Keychain 里，不上传、不进仓库。应用不需要账号。</span>","faq.q4p":"自动检测：英文译成中文，其余语言译成英文。<span class=\"only-desk\">也可以在窗口左上角手动固定为英文或中文。</span>","faq.q5p":"可以。实现 TranslationProvider 协议里的一个方法。<span class=\"only-wide\">新的服务就能加进竞速链。</span>","faq.q6p":"有。下载 DMG 后双击「安装.command」安装即可。<span class=\"only-desk\">未经 Apple 公证，手动打开请右键确认一次；也可源码构建。</span>","footer.h":"下载 DMG，<br>在你的 Mac 上安装","footer.legal":"&copy; 2026 QuickTranslate &nbsp; <a href=\"https://github.com/d2025440304-ops/Qtrans/blob/main/LICENSE\">MIT 许可</a>"}, aria: {"hero.qtAria":"QuickTranslate 翻译窗口：原句 How does virtual memory work?，译文“虚拟内存是如何工作的？”","trial.swap":"交换翻译方向","select.edAria":"代码编辑器 buffer.h：第 3 行的 Memory management 被选中","select.qtAria":"QuickTranslate 翻译窗口：原句 Memory management，译文“内存管理”","features.keysAria":"快捷键：⌃⌘M 唤起或关闭，Esc 关闭，⌘C 复制译文，⌘↵ 立即翻译","features.menuAria":"翻译方向菜单：自动检测（中英互译）、翻译成 English、翻译成 中文","features.typeAria":"QuickTranslate 翻译窗口：输入 What is a race condition?，译文“什么是竞争条件？”","features.dictAria":"QuickTranslate 翻译窗口的三个区域：原句、译文、词典卡片，之间有可拖动的分隔条","engine.raceAria":"原文经过多端点错峰竞速：Google 立即发起，ldfy 与 MyMemory 依次延迟 250 毫秒，先返回的结果成为译文。","scenarios.stageAria":"QuickTranslate 翻译窗口的三种状态：查单词时显示词典卡片，读文档时保留代码，聊口语时先还原缩写","scenarios.qt1Aria":"QuickTranslate 翻译窗口：原句 buffer，译文“缓冲”，词典卡片显示音标 ˈbəfər 和名词释义“缓冲；缓冲器；缓和”","scenarios.qt2Aria":"QuickTranslate 翻译窗口：原句 Use std::vector to manage dynamic arrays.，译文“使用 std::vector 管理动态数组。”","scenarios.qt3Aria":"QuickTranslate 翻译窗口：原句 thx for the review, brb，译文“感谢您的评论，马上回来”","build.termAria":"终端：克隆仓库，进入目录，打开工程，运行测试，131 个测试全部通过","faq.permAria":"系统设置的辅助功能列表：QuickTranslate 的开关已打开"}, ph: {"trial.ph":"输入英文或中文…","trial.outPh":"译文会出现在这里"} };
+  const EN = { text: {"nav.trial":"Try it","nav.features":"Features","nav.engine":"Engine","nav.scenarios":"Scenarios","nav.build":"Build","nav.faq":"FAQ","cta.download":"Download DMG","cta.try":"Try it online","hero.notice":"macOS 26 and later","trial.h":"Try it before you install anything","trial.lead":"Type here and get a translation right on this page. Direction is detected automatically and translation starts as you pause — no download needed.","trial.inputLabel":"Text to translate","trial.outLabel":"Translation","trial.btn":"Translate","trial.copy":"Copy translation","trial.note":"The trial uses the free MyMemory endpoint: your text is sent to its servers and the daily quota is limited, so please do not enter anything sensitive. The real app runs locally on your Mac — press ⌃⌘M anywhere.","select.h":"Your selection goes straight into the translation window","select.lead":"Select some English in your browser or editor, press ⌃⌘M, and QuickTranslate reads it into the input box. No app switching, no focus stealing.","select.link":"How the permission works","promise.sub":"The translation appears above your current window. The cursor is already in the input — just keep typing.","features.docLink":"Read the product doc","features.c1t":"Do everything from the keyboard","features.c2t":"Chinese ⇄ English, detected automatically","features.c3t":"Translate as you type","features.c4t":"Resize the panels by dragging","engine.docLink":"Read the architecture doc","engine.f1":"A failing endpoint cools down for 60 seconds and skips the race.","engine.f2":"It retries automatically after cooldown — switching networks or VPN needs no restart.","engine.f3":"If every endpoint is cooling down, all of them are released.","race.in":"Source","race.sub1":"Language detected","race.core":"Race","race.out":"Translation","race.sub2":"First result wins","race.mFree":"No key needed","race.mQuota":"Daily quota","scenarios.h":"Three ways to use the window","scenarios.lead":"One window, different results depending on what you type.","scenarios.tab1":"Look up a word","scenarios.tab2":"Read docs","scenarios.tab3":"Chat casually","scenarios.p2":"Keep terms and code as-is in technical docs. Use std::vector to manage dynamic arrays. becomes “使用 std::vector 管理动态数组。”","scenarios.p3":"Abbreviations like u, thx and brb are expanded to standard spelling first, then translated. thx for the review, brb becomes “感谢您的评论，马上回来”.","scenarios.l1":"Read the decision log","scenarios.l2":"See the test corpus","scenarios.l3":"See the abbreviation list","build.h":"Install & build","build.lead":"Download the DMG and double-click to install, or open the project in Xcode and press ⌘R. The app lives in the menu bar — press ⌃⌘M to summon the window.","build.f1b":"macOS 26 and later","build.f1s":"Uses Liquid Glass and other system APIs","build.f2b":"Xcode 26 and later","build.f2s":"Required to build and run the tests","build.f3b":"Swift 6 strict concurrency","build.f3s":"Network work never blocks the main thread","build.f4b":"131 unit tests","build.f4s":"Racing, circuit breaker, cache, language detection","faq.h":"FAQ","faq.intro":"Permissions, privacy and translation endpoints.","faq.askLink":"Ask on GitHub","faq.q1h":"What permission does reading the selection need?","faq.q2h":"Who receives my text when translating?","faq.q3h":"Is my text recorded?","faq.q4h":"Which directions are supported?","faq.q5h":"Can I plug in DeepL or an official API?","faq.q6h":"Is there an installer?","footer.lead":"MIT license, macOS 26 and later, Xcode 26 and later.","footer.lede":"An instant translation entry point for macOS.","footer.c1h":"Features","footer.c2h":"Engine","footer.c3h":"Scenarios","footer.c4h":"Build","footer.l1":"Select & translate","footer.l2":"Window details","footer.l3":"One press away","footer.l4":"The endpoint race","footer.l5":"Architecture doc","footer.l6":"Decision log","footer.l7":"Three uses","footer.l8":"Install & build","footer.l9":"FAQ","footer.l10":"Report an issue"}, html: {"hero.h1":"QuickTranslate:<br>Instant translation for macOS","hero.lead":"Press ⌃⌘M on English you don't know and the window appears instantly.<br>Your selection is read in automatically; endpoints race and the first result wins.","promise.h":"One press,<br>and it's there.","features.h":"Four details of the window. <span class=\"muted\"><span style=\"white-space:nowrap\">Speed, keyboard, direction</span> — the native way.</span>","features.c1p":"⌃⌘M summons, Esc closes, ⌘C copies the translation.<span class=\"only-desk\">⌘↵ translates immediately — the mouse stays put.</span>","features.c2p":"English becomes Chinese, Chinese becomes English.<span class=\"only-desk\">Detection runs locally, no network calls. Pin a direction from the picker in the top-left of the window.</span>","features.c3p":"Translation starts 250 ms after you stop typing; new input cancels the pending request.<span class=\"only-desk\">Pasted and selected text skip the wait.</span>","features.c4p":"Drag the dividers to resize the source, translation and dictionary panes.<span class=\"only-desk\">Drag the corners to resize the whole window.</span>","engine.h":"Endpoints race,<br>first result wins","engine.lead":"QuickTranslate sends your text to Google, ldfy and MyMemory, staggered.<span class=\"only-desk\">Whichever succeeds first goes on screen; the rest are cancelled.</span>","scenarios.p1":"Type a single word and a dictionary card appears under the translation: pronunciation, meanings grouped by part of speech, and system speech.<span class=\"only-desk\">The card loads after the translation lands, so it never slows translation down.</span>","faq.q1p":"Accessibility permission, enabled in System Settings → Privacy & Security → Accessibility.<span class=\"only-wide\">Once granted, your selection is read in automatically.</span><span class=\"only-desk\">Without it everything still works — type manually as usual.</span>","faq.q2p":"Free endpoints send the text to Google and MyMemory servers.<span class=\"only-desk\">With an ldfy key configured, it also goes to ldfy.</span><span class=\"only-wide\">These endpoints are not official APIs and may change or stop working at any time.</span>","faq.q3p":"No. Selected text only enters the translation flow and is never written to any log.<span class=\"only-desk\">The API key lives only in the macOS Keychain — never uploaded, never committed. No account needed.</span>","faq.q4p":"Auto-detection: English is translated to Chinese, everything else to English.<span class=\"only-desk\">You can also pin English or Chinese from the picker in the top-left of the window.</span>","faq.q5p":"Yes — implement one method of the TranslationProvider protocol.<span class=\"only-wide\">The new service joins the race instantly.</span>","faq.q6p":"Yes. Download the DMG and run 「安装.command」 to install.<span class=\"only-desk\">It is not notarized by Apple: right-click to open once, or build from source.</span>","footer.h":"Download the DMG,<br>install it on your Mac","footer.legal":"&copy; 2026 QuickTranslate &nbsp; <a href=\"https://github.com/d2025440304-ops/Qtrans/blob/main/LICENSE\">MIT License</a>"}, aria: {"hero.qtAria":"QuickTranslate window: source \"How does virtual memory work?\", translation \"虚拟内存是如何工作的？\"","select.edAria":"Code editor buffer.h: \"Memory management\" selected on line 3","select.qtAria":"QuickTranslate window: source \"Memory management\", translation \"内存管理\"","trial.swap":"Swap translation direction","features.keysAria":"Shortcuts: ⌃⌘M toggles the window, Esc closes, ⌘C copies the translation, ⌘↵ translates immediately","features.menuAria":"Direction menu: Auto-detect (Chinese ⇄ English), Translate to English, Translate to 中文","features.typeAria":"QuickTranslate window: typing \"What is a race condition?\", translation \"什么是竞争条件？\"","features.dictAria":"QuickTranslate window with three panes — source, translation, dictionary card — separated by draggable dividers","engine.raceAria":"The source text races across staggered endpoints: Google starts immediately, ldfy and MyMemory follow 250 ms apart; the first result becomes the translation.","scenarios.stageAria":"QuickTranslate window in three states: a dictionary card for word lookups, code preserved in docs, abbreviations expanded in chat","scenarios.qt1Aria":"QuickTranslate window: source \"buffer\", translation \"缓冲\", dictionary card shows pronunciation ˈbəfər and noun meanings 缓冲；缓冲器；缓和","scenarios.qt2Aria":"QuickTranslate window: source \"Use std::vector to manage dynamic arrays.\", translation \"使用 std::vector 管理动态数组。\"","scenarios.qt3Aria":"QuickTranslate window: source \"thx for the review, brb\", translation \"感谢您的评论，马上回来\"","build.termAria":"Terminal: clone the repo, enter the directory, open the project, run the tests — all 131 tests pass","faq.permAria":"Accessibility list in System Settings: QuickTranslate is switched on"}, ph: {"trial.ph":"Type English or Chinese…","trial.outPh":"Your translation will appear here"} };
+  const TITLE = { zh: 'QuickTranslate: macOS 上的即时翻译工具', en: 'QuickTranslate: Instant Translation for macOS' };
+  const DESC = {
+    zh: '按下 ⌃⌘M，翻译窗口立刻出现。选中的文字自动读入，多个端点错峰竞速，先返回的结果上屏。',
+    en: 'Press ⌃⌘M and the translation window appears instantly. Your selection is read in automatically; staggered endpoints race and the first result wins.'
+  };
+  const root = document.documentElement;
+  const lang = () => (root.lang === 'en' ? 'en' : 'zh');
+  function apply(l) {
+    const d = l === 'en' ? EN : ZH;
+    document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.dataset.i18n; if (k in d.text) el.textContent = d.text[k]; });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => { const k = el.dataset.i18nHtml; if (k in d.html) el.innerHTML = d.html[k]; });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => { const k = el.dataset.i18nAria; if (k in d.aria) el.setAttribute('aria-label', d.aria[k]); });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { const k = el.dataset.i18nPh; if (k in d.ph) el.setAttribute('placeholder', d.ph[k]); });
+    root.lang = l === 'en' ? 'en' : 'zh-CN';
+    document.title = TITLE[l];
+    const md = document.querySelector('meta[name="description"]'); if (md) md.content = DESC[l];
+    const og = document.querySelector('meta[property="og:title"]'); if (og) og.content = TITLE[l];
+    const tog = document.getElementById('langToggle');
+    if (tog) {
+      tog.textContent = l === 'en' ? '中文' : 'EN';
+      tog.setAttribute('aria-pressed', String(l === 'en'));
+      tog.setAttribute('aria-label', l === 'en' ? '切换到中文' : 'Switch to English');
+    }
+    try { localStorage.setItem('qt-lang', l); } catch (e) { /* 无痕模式等场景写不进就算了 */ }
+    if (window.__qtOnLang) window.__qtOnLang(l);
+  }
+  let saved = null;
+  try { saved = localStorage.getItem('qt-lang'); } catch (e) { }
+  apply(saved === 'en' || saved === 'zh' ? saved : ((navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'zh'));
+  const tog = document.getElementById('langToggle');
+  if (tog) tog.addEventListener('click', () => apply(lang() === 'en' ? 'zh' : 'en'));
+
+  /* ---- 一键试用区 ---- */
+  const $ = (id) => document.getElementById(id);
+  const inp = $('trialInput'), out = $('trialOut'), btn = $('trialBtn'), swap = $('trialSwap');
+  const copyBtn = $('trialCopy'), dirEl = $('trialDir'), statusEl = $('trialStatus'), countEl = $('trialCount');
+  if (inp && out) {
+    const MSG = {
+      zh: { busy: '翻译中…', fail: '请求失败：可能已达免费额度，稍后再试，或下载 App 在 Mac 上翻译。', timeout: '等待超时：免费端点响应太慢，稍后再试，或下载 App 在 Mac 上翻译。', copied: '已复制', copyFail: '复制失败，请手动选中译文复制。', autoZhEn: '自动识别：中文 → English', autoEnZh: '自动识别：英文 → 中文', autoIdle: '自动判断中英方向', enZh: '英文 → 中文', zhEn: '中文 → English', empty: '先输入一点文字再翻译。' },
+      en: { busy: 'Translating…', fail: 'Request failed: the free quota may be exhausted — try again later, or download the app for Mac.', timeout: 'Timed out: the free endpoint is too slow — try again later, or download the app for Mac.', copied: 'Copied', copyFail: 'Copy failed — select the translation manually.', autoZhEn: 'Auto-detected: Chinese → English', autoEnZh: 'Auto-detected: English → Chinese', autoIdle: 'Chinese ⇄ English, auto-detected', enZh: 'English → Chinese', zhEn: 'Chinese → English', empty: 'Type something first.' }
+    };
+    const hasCjk = (t) => /[\u3400-\u9fff]/.test(t);
+    let mode = 'auto', ctrl = null, timer = null;
+    const pair = (text) => mode === 'en-zh' ? ['en', 'zh-CN'] : mode === 'zh-en' ? ['zh-CN', 'en'] : (hasCjk(text) ? ['zh-CN', 'en'] : ['en', 'zh-CN']);
+    function dirText(text) {
+      const m = MSG[lang()];
+      if (mode === 'en-zh') return m.enZh;
+      if (mode === 'zh-en') return m.zhEn;
+      if (!text.trim()) return m.autoIdle;
+      return hasCjk(text) ? m.autoZhEn : m.autoEnZh;
+    }
+    const refreshDir = () => { dirEl.textContent = dirText(inp.value); };
+    async function run() {
+      const text = inp.value.trim(), m = MSG[lang()];
+      refreshDir();
+      if (!text) { out.value = ''; statusEl.textContent = m.empty; return; }
+      if (ctrl) ctrl.abort();
+      const mine = new AbortController(); ctrl = mine;
+      /* 免费端点慢起来没上限：12 秒超时中止并提示，不让「翻译中…」无限转圈 */
+      let timedOut = false;
+      const killer = setTimeout(() => { timedOut = true; mine.abort(); }, 12000);
+      statusEl.textContent = m.busy; btn.disabled = true;
+      const pr = pair(text);
+      try {
+        const url = 'https://api.mymemory.translated.net/get?langpair=' + encodeURIComponent(pr[0] + '|' + pr[1]) + '&q=' + encodeURIComponent(text);
+        const r = await fetch(url, { signal: mine.signal });
+        if (!r.ok) throw new Error('http ' + r.status);
+        const j = await r.json();
+        const t = j && j.responseData ? j.responseData.translatedText : '';
+        const st = String((j && j.responseStatus) || '');
+        if (!t || st === '403' || st === '429' || /YOU USED ALL|QUOTA|MYMEMORY WARNING|INVALID/i.test(t)) throw new Error('quota');
+        out.value = t; statusEl.textContent = '';
+      } catch (e) {
+        /* 被新输入取代的旧请求静默；自己超时（仍是当前 ctrl）才报错 */
+        if (ctrl === mine) { out.value = ''; statusEl.textContent = timedOut ? m.timeout : m.fail; }
+      } finally {
+        clearTimeout(killer);
+        if (ctrl === mine) btn.disabled = false;
+      }
+    }
+    inp.addEventListener('input', () => {
+      countEl.textContent = inp.value.length + ' / 500';
+      refreshDir();
+      clearTimeout(timer); timer = setTimeout(run, 700);
+    });
+    btn.addEventListener('click', run);
+    inp.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
+    swap.addEventListener('click', () => {
+      const cur = pair(inp.value);
+      mode = cur[0] === 'en' ? 'zh-en' : 'en-zh';
+      refreshDir();
+      if (inp.value.trim()) run();
+    });
+    document.querySelectorAll('.trial__examples [data-ex]').forEach((b) => {
+      b.addEventListener('click', () => {
+        inp.value = b.getAttribute('data-ex');
+        countEl.textContent = inp.value.length + ' / 500';
+        run();
+      });
+    });
+    copyBtn.addEventListener('click', async () => {
+      if (!out.value) return;
+      try { await navigator.clipboard.writeText(out.value); statusEl.textContent = MSG[lang()].copied; }
+      catch (e) { statusEl.textContent = MSG[lang()].copyFail; }
+    });
+    window.__qtOnLang = () => { refreshDir(); };
+    refreshDir();
+  }
 })();
 </script>
 </body>
