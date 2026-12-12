@@ -501,7 +501,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 
 /* 英文切换钮 + 一键试用区 */
-button.nav__link.lang-toggle { font: inherit; background: none; border: 0; cursor: pointer; color: var(--ink); }
+button.nav__link.lang-switch { font: inherit; background: none; border: 0; cursor: pointer; color: var(--ink); }
+/* 右上角的切换钮在手机/平板上也要露出（kit 默认 ≤1023px 只留主按钮） */
+@media (max-width: 1023px) {
+  .nav:not(.is-open) .nav__actions > .lang-switch { display: inline-flex; }
+}
 .trial { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--s-4); align-items: stretch; margin-top: var(--s-7); flex: 1 0 auto; min-height: 0; }
 .trial__col { display: flex; flex-direction: column; min-width: 0; }
 .trial__label { display: block; font-weight: 600; margin-bottom: var(--s-2); font-size: 15px; }
@@ -523,7 +527,11 @@ button.nav__link.lang-toggle { font: inherit; background: none; border: 0; curso
 /* 320px 极小屏：导航三件套（logo+下载钮+菜单钮）防溢出，英文钮文案更长 */
 @media (max-width: 420px) {
   .nav__logo .mark { display: none; }
-  .nav:not(.is-open) .nav__actions .btn { padding-inline: var(--s-2); }
+  .nav__logo { font-size: 13px; }
+  .nav__bar { gap: var(--s-1); }
+  .nav__actions { gap: var(--s-2); }
+  .nav__actions > .lang-switch { padding-inline: 4px; font-size: 13px; }
+  .nav:not(.is-open) .nav__actions .btn { padding-inline: 6px; font-size: 12.5px; }
 }
 </style>
 </head>
@@ -539,9 +547,10 @@ button.nav__link.lang-toggle { font: inherit; background: none; border: 0; curso
       <div class="nav__item"><a class="nav__link" href="#scenarios" data-i18n="nav.scenarios">使用场景</a></div>
       <div class="nav__item"><a class="nav__link" href="#build" data-i18n="nav.build">构建</a></div>
       <div class="nav__item"><a class="nav__link" href="#faq" data-i18n="nav.faq">常见问题</a></div>
-      <div class="nav__item"><button type="button" class="nav__link lang-toggle" id="langToggle" aria-label="切换到英文" aria-pressed="false">EN</button></div>
+      <div class="nav__item"><button type="button" class="nav__link lang-switch" aria-label="切换到英文" aria-pressed="false">EN</button></div>
     </nav>
     <div class="nav__actions">
+      <button type="button" class="nav__link lang-switch" aria-label="切换到英文" aria-pressed="false">EN</button>
       <a class="btn btn--primary" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg" data-i18n="cta.download">下载 DMG</a>
       <a class="nav__link nav__gh" href="https://github.com/d2025440304-ops/Qtrans">GitHub</a>
     </div>
@@ -1165,20 +1174,19 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
     document.title = TITLE[l];
     const md = document.querySelector('meta[name="description"]'); if (md) md.content = DESC[l];
     const og = document.querySelector('meta[property="og:title"]'); if (og) og.content = TITLE[l];
-    const tog = document.getElementById('langToggle');
-    if (tog) {
+    /* 两个切换钮（导航中间 + 右上角）同步状态 */
+    document.querySelectorAll('.lang-switch').forEach((tog) => {
       tog.textContent = l === 'en' ? '中文' : 'EN';
       tog.setAttribute('aria-pressed', String(l === 'en'));
       tog.setAttribute('aria-label', l === 'en' ? '切换到中文' : 'Switch to English');
-    }
+    });
     try { localStorage.setItem('qt-lang', l); } catch (e) { /* 无痕模式等场景写不进就算了 */ }
     if (window.__qtOnLang) window.__qtOnLang(l);
   }
   let saved = null;
   try { saved = localStorage.getItem('qt-lang'); } catch (e) { }
   apply(saved === 'en' || saved === 'zh' ? saved : ((navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'zh'));
-  const tog = document.getElementById('langToggle');
-  if (tog) tog.addEventListener('click', () => apply(lang() === 'en' ? 'zh' : 'en'));
+  document.querySelectorAll('.lang-switch').forEach((tog) => tog.addEventListener('click', () => apply(lang() === 'en' ? 'zh' : 'en')));
 
   /* ---- 一键试用区 ---- */
   const $ = (id) => document.getElementById(id);
