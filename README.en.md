@@ -46,7 +46,7 @@ No selection? Type directly and translation starts once you pause typing.
 
 ## Getting started
 
-**Download (not notarized)**: [QuickTranslate-0.1.0-arm64.dmg](https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-0.1.0-arm64.dmg) (macOS 26+, Apple Silicon). Open the DMG and double-click `安装.command` to install to /Applications (admin password) or ~/Applications (no password) — it overwrites any existing version and launches the app. This build is not notarized by Apple; when opening the app manually, right-click and choose "Open" once to confirm.
+**Download (not notarized)**: [QuickTranslate-arm64.dmg](https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-arm64.dmg) (macOS 26+, Apple Silicon). Open the DMG and double-click `安装.command` to install to /Applications (admin password) or ~/Applications (no password) — it overwrites any existing version and launches the app. This build is not notarized by Apple; when opening the app manually, right-click and choose "Open" once to confirm.
 
 **Build from source**:
 

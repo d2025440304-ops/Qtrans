@@ -3,7 +3,8 @@
 #
 # 用法：
 #   scripts/package-dmg.sh [版本号] [输出目录]
-#   默认版本 0.1.0，输出到 ./dist/QuickTranslate-<版本>-arm64.dmg
+#   默认版本 0.1.0，输出名固定为 QuickTranslate-arm64.dmg（无版本号，官网的
+#   releases/latest/download 链接不用随版本改；发新版时用同名资产覆盖 Release 即可）
 #
 # 说明：
 # - 沿用项目现有的 ad-hoc 签名，未做 Apple 公证；别人首次打开需右键 →「打开」确认一次。
@@ -16,7 +17,7 @@ REPO_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${2:-$REPO_DIR/dist}"
 BUILD_DIR="${QT_BUILD_DIR:-$HOME/Library/Developer/xcodebuild/QuickTranslate-dmg}"
 APP="$BUILD_DIR/Build/Products/Release/QuickTranslate.app"
-DMG="$OUT_DIR/QuickTranslate-$VERSION-arm64.dmg"
+DMG="$OUT_DIR/QuickTranslate-arm64.dmg"
 
 echo "==> 构建 Release（${VERSION}）"
 xcodebuild build \
