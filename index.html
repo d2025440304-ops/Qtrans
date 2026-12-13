@@ -1289,6 +1289,104 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
   }, 100);
   setTimeout(() => clearInterval(dgTimer), 8000);
 
+  /* ---- 多端点错峰竞速翻译（试用框与快捷键演示弹窗共用） ---- */
+  const translate = (() => {
+    const cache = new Map();
+    const MAX_CACHE = 200;
+    const EP_TIMEOUT = 6000;
+    const ERR_RE = /YOU USED ALL|QUOTA|MYMEMORY WARNING|INVALID|PLEASE SELECT|RATE LIMIT|TOO MANY REQUESTS|ERROR CODE|FORBIDDEN|BAD GATEWAY/i;
+
+    const valid = (src, out) => {
+      if (typeof out !== 'string') return false;
+      const t = out.trim();
+      if (!t) return false;
+      if (t.toLowerCase() === src.trim().toLowerCase()) return false;
+      if (ERR_RE.test(t)) return false;
+      return true;
+    };
+
+    const fetchMyMemory = async (text, pr, signal) => {
+      const url = 'https://api.mymemory.translated.net/get?langpair=' + encodeURIComponent(pr[0] + '|' + pr[1]) + '&q=' + encodeURIComponent(text);
+      const r = await fetch(url, { signal });
+      if (!r.ok) throw new Error('http ' + r.status);
+      const j = await r.json();
+      const t = j && j.responseData ? j.responseData.translatedText : '';
+      const st = String((j && j.responseStatus) || '');
+      if (st === '403' || st === '429' || !valid(text, t)) throw new Error('invalid');
+      return t.trim();
+    };
+
+    const fetchMozhi = async (base, text, pr, signal) => {
+      const from = pr[0] === 'zh-CN' ? 'zh' : pr[0];
+      const to = pr[1] === 'zh-CN' ? 'zh' : pr[1];
+      const url = base + '/api/translate?engine=yandex&from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) + '&text=' + encodeURIComponent(text);
+      const r = await fetch(url, { signal });
+      if (!r.ok) throw new Error('http ' + r.status);
+      const j = await r.json();
+      const t = j && typeof j['translated-text'] === 'string' ? j['translated-text'] : '';
+      if (!valid(text, t)) throw new Error('invalid');
+      return t.trim();
+    };
+
+    const PROVIDERS = [
+      { delay: 0, run: fetchMyMemory },
+      { delay: 250, run: (t, p, s) => fetchMozhi('https://mozhi.aryak.me', t, p, s) },
+      { delay: 500, run: (t, p, s) => fetchMozhi('https://mozhi.pussthecat.org', t, p, s) }
+    ];
+
+    return async function translate(text, pr, outerSignal) {
+      const src = text.trim();
+      const key = pr[0] + '|' + pr[1] + ':' + src;
+      if (cache.has(key)) return cache.get(key);
+      if (outerSignal && outerSignal.aborted) throw new DOMException('Aborted', 'AbortError');
+
+      const raceCtrl = new AbortController();
+      const onOuterAbort = () => raceCtrl.abort();
+      if (outerSignal) outerSignal.addEventListener('abort', onOuterAbort, { once: true });
+
+      const timers = [];
+      let hadTimeout = false;
+
+      const launch = (ep) => new Promise((resolve, reject) => {
+        const start = () => {
+          if (raceCtrl.signal.aborted) { reject(new Error('aborted')); return; }
+          const epCtrl = new AbortController();
+          const onRaceAbort = () => epCtrl.abort();
+          raceCtrl.signal.addEventListener('abort', onRaceAbort, { once: true });
+          const epTimer = setTimeout(() => { hadTimeout = true; epCtrl.abort(); }, EP_TIMEOUT);
+          timers.push(epTimer);
+          ep.run(src, pr, epCtrl.signal).then(resolve, reject).finally(() => {
+            clearTimeout(epTimer);
+            raceCtrl.signal.removeEventListener('abort', onRaceAbort);
+          });
+        };
+        if (ep.delay > 0) {
+          const dt = setTimeout(start, ep.delay);
+          timers.push(dt);
+          raceCtrl.signal.addEventListener('abort', () => { clearTimeout(dt); reject(new Error('aborted')); }, { once: true });
+        } else {
+          start();
+        }
+      });
+
+      try {
+        const res = await Promise.any(PROVIDERS.map(launch));
+        raceCtrl.abort();
+        if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
+        cache.set(key, res);
+        return res;
+      } catch (e) {
+        const err = new Error('all_failed');
+        err.timedOut = hadTimeout;
+        throw err;
+      } finally {
+        timers.forEach(clearTimeout);
+        if (outerSignal) outerSignal.removeEventListener('abort', onOuterAbort);
+      }
+    };
+  })();
+  window.__qtTranslate = translate;
+
   /* ---- 一键试用区 ---- */
   const $ = (id) => document.getElementById(id);
   const inp = $('trialInput'), out = $('trialOut'), btn = $('trialBtn'), swap = $('trialSwap');
@@ -1315,25 +1413,15 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       if (!text) { out.value = ''; statusEl.textContent = m.empty; return; }
       if (ctrl) ctrl.abort();
       const mine = new AbortController(); ctrl = mine;
-      /* 免费端点慢起来没上限：12 秒超时中止并提示，不让「翻译中…」无限转圈 */
-      let timedOut = false;
-      const killer = setTimeout(() => { timedOut = true; mine.abort(); }, 12000);
       statusEl.textContent = m.busy; btn.disabled = true;
       const pr = pair(text);
       try {
-        const url = 'https://api.mymemory.translated.net/get?langpair=' + encodeURIComponent(pr[0] + '|' + pr[1]) + '&q=' + encodeURIComponent(text);
-        const r = await fetch(url, { signal: mine.signal });
-        if (!r.ok) throw new Error('http ' + r.status);
-        const j = await r.json();
-        const t = j && j.responseData ? j.responseData.translatedText : '';
-        const st = String((j && j.responseStatus) || '');
-        if (!t || st === '403' || st === '429' || /YOU USED ALL|QUOTA|MYMEMORY WARNING|INVALID/i.test(t)) throw new Error('quota');
-        out.value = t; statusEl.textContent = '';
+        const t = await translate(text, pr, mine.signal);
+        if (ctrl === mine) { out.value = t; statusEl.textContent = ''; }
       } catch (e) {
-        /* 被新输入取代的旧请求静默；自己超时（仍是当前 ctrl）才报错 */
-        if (ctrl === mine) { out.value = ''; statusEl.textContent = timedOut ? m.timeout : m.fail; }
+        /* 被新输入取代的旧请求静默；全部端点失败且仍是当前 ctrl 才报错 */
+        if (ctrl === mine) { out.value = ''; statusEl.textContent = (e && e.timedOut) ? m.timeout : m.fail; }
       } finally {
-        clearTimeout(killer);
         if (ctrl === mine) btn.disabled = false;
       }
     }
@@ -1504,17 +1592,9 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
     if (ctrl) ctrl.abort();
     const mine = new AbortController();
     ctrl = mine;
-    let timedOut = false;
-    const killer = setTimeout(() => { timedOut = true; mine.abort(); }, 12000);
 
     try {
-      const url = 'https://api.mymemory.translated.net/get?langpair=' + encodeURIComponent('en|zh-CN') + '&q=' + encodeURIComponent(sourceText);
-      const r = await fetch(url, { signal: mine.signal });
-      if (!r.ok) throw new Error('http ' + r.status);
-      const j = await r.json();
-      const t = j && j.responseData ? j.responseData.translatedText : '';
-      const st = String((j && j.responseStatus) || '');
-      if (!t || st === '403' || st === '429' || /YOU USED ALL|QUOTA|MYMEMORY WARNING|INVALID/i.test(t)) throw new Error('quota');
+      const t = await window.__qtTranslate(sourceText, ['en', 'zh-CN'], mine.signal);
       if (ctrl === mine) {
         loadEl.hidden = true;
         textEl.classList.remove('is-off', 'is-err');
@@ -1523,7 +1603,7 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       }
     } catch (e) {
       if (ctrl === mine) {
-        errKind = timedOut ? 'timeout' : 'fail';
+        errKind = (e && e.timedOut) ? 'timeout' : 'fail';
         loadEl.hidden = true;
         textEl.classList.remove('is-off');
         textEl.classList.add('is-err');
@@ -1531,7 +1611,6 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
         positionPopup(info.rect);
       }
     } finally {
-      clearTimeout(killer);
       if (ctrl === mine) ctrl = null;
     }
   }
