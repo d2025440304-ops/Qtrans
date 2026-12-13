@@ -565,8 +565,8 @@ button.nav__link.lang-switch { font: inherit; background: none; border: 0; curso
   .hk-popup .qt__src { font-size: 17px; line-height: 24px; }
   .hk-popup .qt__out { font-size: 15px; line-height: 22px; }
 }
-/* 限时圣诞特别版（2026.12.13 – 12.26）：克制的节日点缀，不遮挡交互与选字 */
-:root { --xmas-crimson: #9f1239; --xmas-pine: #166534; --xmas-gold: #b45309; }
+/* 限时圣诞特别版（2026.12.13 – 12.26）：与页面融合的节日动效与装饰，绝不遮挡导航或被容器裁切 */
+:root { --xmas-crimson: #9f1239; --xmas-pine: #166534; --xmas-gold: #d97706; }
 .xmas-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; transition: opacity .35s ease; }
 .xmas-canvas[hidden] { display: none !important; }
 .hero-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-bottom: var(--s-4); }
@@ -576,43 +576,37 @@ button.nav__link.lang-switch { font: inherit; background: none; border: 0; curso
 .xmas-toggle { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-size: 12px; font-weight: 500; line-height: 1.3; cursor: pointer; transition: border-color .15s, color .15s; }
 .xmas-toggle:hover { border-color: var(--xmas-pine); color: var(--ink); }
 .xmas-toggle:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
-html.is-xmas .hero__window { box-shadow: 0 0 0 1px rgba(159, 18, 57, .16), 0 28px 80px -22px rgba(159, 18, 57, .28), 0 18px 50px -20px rgba(22, 101, 52, .24); }
-html.is-xmas .hero { background-image: radial-gradient(620px 320px at 18% 22%, rgba(190, 18, 60, .09), transparent 70%), radial-gradient(620px 320px at 82% 28%, rgba(22, 101, 52, .09), transparent 70%), radial-gradient(520px 260px at 50% 60%, rgba(217, 119, 6, .08), transparent 70%); }
+html.is-xmas .hero { position: relative; background-image: radial-gradient(620px 320px at 18% 22%, rgba(190, 18, 60, .08), transparent 70%), radial-gradient(620px 320px at 82% 28%, rgba(22, 101, 52, .08), transparent 70%), radial-gradient(520px 260px at 50% 60%, rgba(217, 119, 6, .07), transparent 70%); }
+html.is-xmas .hero__window { box-shadow: 0 0 0 1px rgba(159, 18, 57, .14), 0 28px 80px -22px rgba(159, 18, 57, .24), 0 18px 50px -20px rgba(22, 101, 52, .20); }
 html.is-xmas .hero .btn--primary { background: linear-gradient(135deg, #166534, #14532d); border-color: rgba(217, 119, 6, .45); box-shadow: 0 10px 24px -10px rgba(20, 83, 45, .55); }
 html.is-xmas .hero .btn--primary:hover { background: linear-gradient(135deg, #15803d, #166534); }
-.xmas-ribbon { position: relative; z-index: 55; overflow: hidden; background: linear-gradient(90deg, #14532d 0%, #881337 50%, #14532d 100%); color: #fefce8; text-align: center; padding: 8px 16px 11px; font-size: 13px; font-weight: 600; letter-spacing: .01em; }
-.xmas-lights { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; display: flex; justify-content: space-around; align-items: center; pointer-events: none; }
-.xmas-lights i { width: 6px; height: 6px; border-radius: 50%; animation: xmas-twinkle 1.8s ease-in-out infinite alternate; }
-.xmas-lights i:nth-child(4n+1) { background: #fde047; box-shadow: 0 0 8px #fde047; animation-delay: 0s; }
-.xmas-lights i:nth-child(4n+2) { background: #fb7185; box-shadow: 0 0 8px #fb7185; animation-delay: .45s; }
-.xmas-lights i:nth-child(4n+3) { background: #4ade80; box-shadow: 0 0 8px #4ade80; animation-delay: .9s; }
-.xmas-lights i:nth-child(4n+4) { background: #bae6fd; box-shadow: 0 0 8px #bae6fd; animation-delay: 1.35s; }
-@keyframes xmas-twinkle { 0% { opacity: .45; transform: scale(.85); } 100% { opacity: 1; transform: scale(1.15); } }
-.xmas-holly { position: absolute; top: -12px; right: 16px; width: 38px; height: 26px; pointer-events: none; z-index: 4; filter: drop-shadow(0 3px 6px rgba(28, 28, 30, .22)); }
-.xmas-santa { position: absolute; top: -24px; left: -12px; width: 54px; height: 46px; pointer-events: none; z-index: 4; transform: rotate(-16deg); filter: drop-shadow(0 4px 8px rgba(28, 28, 30, .24)); }
-.xmas-ornament { position: absolute; top: -18px; width: 44px; height: 96px; pointer-events: none; z-index: 3; transform-origin: top center; animation: xmas-sway 4.2s ease-in-out infinite alternate; filter: drop-shadow(0 6px 12px rgba(28, 28, 30, .18)); }
-.xmas-ornament--l { left: -34px; }
-.xmas-ornament--r { right: -34px; animation-delay: -2.1s; }
+.xmas-garland { position: absolute; top: 64px; left: 0; right: 0; height: 48px; pointer-events: none; z-index: 1; overflow: hidden; }
+.xmas-garland svg { width: 100%; height: 100%; display: block; }
+.xmas-bulb { animation: xmas-twinkle 2s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.xmas-bulb:nth-of-type(4n+2) { animation-delay: .5s; }
+.xmas-bulb:nth-of-type(4n+3) { animation-delay: 1s; }
+.xmas-bulb:nth-of-type(4n+4) { animation-delay: 1.5s; }
+@keyframes xmas-twinkle { 0% { opacity: .4; transform: scale(.85); } 100% { opacity: 1; transform: scale(1.2); } }
+.xmas-side { position: absolute; top: 150px; pointer-events: none; z-index: 1; opacity: .92; }
+.xmas-side--l { left: max(20px, calc(50% - 560px)); width: 112px; height: 150px; animation: xmas-float 5s ease-in-out infinite alternate; }
+.xmas-side--r { right: max(20px, calc(50% - 560px)); width: 108px; height: 140px; transform-origin: top center; animation: xmas-sway 4.4s ease-in-out infinite alternate; }
+@keyframes xmas-float { 0% { transform: translateY(0); } 100% { transform: translateY(-8px); } }
 @keyframes xmas-sway { 0% { transform: rotate(-4deg); } 100% { transform: rotate(4deg); } }
-html.is-xmas .hk-demo { border-top: 3px solid transparent; background-image: linear-gradient(var(--surface), var(--surface)), repeating-linear-gradient(135deg, #be123c 0 10px, #fff 10px 20px, #15803d 20px 30px, #fff 30px 40px); background-origin: border-box; background-clip: padding-box, border-box; }
+.xmas-qt-holly { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; margin-right: 6px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--xmas-crimson); background: rgba(159, 18, 57, .08); }
 .xmas-gift { margin-right: 6px; }
 .xmas-footer-note { font-size: 13px; color: #fde68a; font-weight: 500; }
-html:not(.is-xmas) .xmas-ribbon,
-html:not(.is-xmas) .xmas-holly,
-html:not(.is-xmas) .xmas-santa,
-html:not(.is-xmas) .xmas-ornament,
+html:not(.is-xmas) .xmas-garland,
+html:not(.is-xmas) .xmas-side,
+html:not(.is-xmas) .xmas-qt-holly,
 html:not(.is-xmas) .xmas-gift,
 html:not(.is-xmas) .xmas-footer-note { display: none; }
-@media (max-width: 767px) { .xmas-ornament { display: none; } .xmas-ribbon { font-size: 12px; padding: 7px 12px 10px; } }
-@media (prefers-reduced-motion: reduce) { .xmas-canvas { display: none !important; } .xmas-lights i, .xmas-ornament { animation: none !important; } }
+@media (max-width: 1099px) { .xmas-side { display: none; } }
+@media (max-width: 639px) { .xmas-garland { top: 56px; height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .xmas-canvas { display: none !important; } .xmas-bulb, .xmas-side { animation: none !important; } }
 </style>
 </head>
 <body>
 <canvas class="xmas-canvas" id="xmasSnow" aria-hidden="true"></canvas>
-<div class="xmas-ribbon" role="region" aria-label="圣诞特别版公告" data-i18n-aria="xmas.ribbonAria">
-  <span data-i18n="xmas.ribbon">🎄 圣诞快乐！QuickTranslate 限时圣诞特别版上线（12.13 – 12.26）· 免费下载 macOS 原生客户端</span>
-  <div class="xmas-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-</div>
 <header class="nav nav--centre">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top"><span data-i18n="a11y.skip">跳到主要内容</span><span class="sr-only" data-i18n="a11y.skipAlt"> (Skip to content)</span></a>
@@ -638,6 +632,42 @@ html:not(.is-xmas) .xmas-footer-note { display: none; }
 <main id="top">
   <!-- HERO: the window rising out of a lit frame; its story (the question, the work, the answer, the copy) is the page's one timed loop -->
   <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="xmas-garland" aria-hidden="true">
+      <svg viewBox="0 0 1440 48" preserveAspectRatio="none">
+        <path d="M0 6 Q 180 34 360 12 T 720 14 T 1080 12 T 1440 6" fill="none" stroke="rgba(22,101,52,0.28)" stroke-width="1.6"/>
+        <circle class="xmas-bulb" cx="120" cy="18" r="4" fill="#eab308"/>
+        <circle class="xmas-bulb" cx="240" cy="21" r="4" fill="#e11d48"/>
+        <circle class="xmas-bulb" cx="360" cy="12" r="4" fill="#22c55e"/>
+        <circle class="xmas-bulb" cx="480" cy="20" r="4" fill="#fde047"/>
+        <circle class="xmas-bulb" cx="600" cy="22" r="4" fill="#fb7185"/>
+        <circle class="xmas-bulb" cx="720" cy="14" r="4" fill="#38bdf8"/>
+        <circle class="xmas-bulb" cx="840" cy="21" r="4" fill="#eab308"/>
+        <circle class="xmas-bulb" cx="960" cy="20" r="4" fill="#e11d48"/>
+        <circle class="xmas-bulb" cx="1080" cy="12" r="4" fill="#22c55e"/>
+        <circle class="xmas-bulb" cx="1200" cy="20" r="4" fill="#fde047"/>
+        <circle class="xmas-bulb" cx="1320" cy="18" r="4" fill="#fb7185"/>
+      </svg>
+    </div>
+    <svg class="xmas-side xmas-side--l" viewBox="0 0 112 150" aria-hidden="true">
+      <path d="M56 16l4 9 10 1.4-7.2 7 1.7 10-8.5-4.5-8.5 4.5 1.7-10-7.2-7 10-1.4Z" fill="#eab308"/>
+      <polygon points="56,36 28,74 84,74" fill="#166534" opacity=".9"/>
+      <polygon points="56,56 22,100 90,100" fill="#15803d" opacity=".92"/>
+      <polygon points="56,78 16,126 96,126" fill="#166534" opacity=".95"/>
+      <rect x="49" y="126" width="14" height="16" rx="2" fill="#78350f" opacity=".85"/>
+      <circle class="xmas-bulb" cx="48" cy="64" r="3.5" fill="#fb7185"/>
+      <circle class="xmas-bulb" cx="66" cy="86" r="3.5" fill="#fde047"/>
+      <circle class="xmas-bulb" cx="40" cy="110" r="3.5" fill="#bae6fd"/>
+      <circle class="xmas-bulb" cx="72" cy="114" r="3.5" fill="#fb7185"/>
+    </svg>
+    <svg class="xmas-side xmas-side--r" viewBox="0 0 108 140" aria-hidden="true">
+      <line x1="54" y1="0" x2="54" y2="34" stroke="#b45309" stroke-width="1.6" opacity=".6"/>
+      <rect x="48" y="32" width="12" height="6" rx="1.5" fill="#d97706"/>
+      <circle cx="54" cy="62" r="24" fill="#be123c" opacity=".9"/>
+      <path d="M42 52c4-5 10-7 16-5" stroke="rgba(255,255,255,.55)" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <path d="M32 64h44" stroke="#fde047" stroke-width="2" stroke-dasharray="4 4"/>
+      <circle class="xmas-bulb" cx="22" cy="96" r="3" fill="#eab308"/>
+      <circle class="xmas-bulb" cx="84" cy="108" r="3.5" fill="#166534"/>
+    </svg>
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
         <div class="hero-badges">
@@ -653,13 +683,10 @@ html:not(.is-xmas) .xmas-footer-note { display: none; }
         </div>
       </div>
       <div class="hero__window" data-fx="grain-gradient" data-fx-seed="7" data-fx-params='{"speed":0,"grainMotion":0}' data-ui-pause-host data-moment="cursor-spotlight" data-moment-opts='{"rest":[0.88,0.22],"radius":460}'>
-        <svg class="xmas-santa" viewBox="0 0 64 54" aria-hidden="true"><path d="M12 38C14 18 28 8 46 12c4 1 6 5 4 8-8-2-15 3-17 14l-21 4Z" fill="#be123c"/><circle cx="51" cy="18" r="6" fill="#fff"/><rect x="7" y="34" width="38" height="10" rx="5" fill="#fff"/></svg>
-        <svg class="xmas-holly" viewBox="0 0 36 24" aria-hidden="true"><path d="M18 11c-4-5-11-6-15-2 4 3 6 7 11 7 2 0 3-2 4-5Z" fill="#166534"/><path d="M18 11c4-5 11-6 15-2-4 3-6 7-11 7-2 0-3-2-4-5Z" fill="#15803d"/><circle cx="18" cy="13" r="3" fill="#be123c"/><circle cx="14.5" cy="15" r="2.2" fill="#9f1239"/><circle cx="21.5" cy="15" r="2.2" fill="#e11d48"/></svg>
-        <svg class="xmas-ornament xmas-ornament--l" viewBox="0 0 44 96" aria-hidden="true"><line x1="22" y1="0" x2="22" y2="42" stroke="#d97706" stroke-width="1.8"/><rect x="17" y="40" width="10" height="6" rx="1.5" fill="#d97706"/><circle cx="22" cy="64" r="18" fill="#be123c"/><path d="M13 56c3-4 8-5 12-4" stroke="rgba(255,255,255,.55)" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M10 66h24" stroke="#fde047" stroke-width="2" stroke-dasharray="3 3"/></svg>
-        <svg class="xmas-ornament xmas-ornament--r" viewBox="0 0 44 96" aria-hidden="true"><line x1="22" y1="0" x2="22" y2="34" stroke="#d97706" stroke-width="1.8"/><path d="M22 36l4.5 9.2 10.1 1.5-7.3 7.1 1.7 10-9-4.7-9 4.7 1.7-10-7.3-7.1 10.1-1.5Z" fill="#eab308"/></svg>
         <div class="ly-piece qt" role="img" aria-label="QuickTranslate 翻译窗口：原句 How does virtual memory work?，译文“虚拟内存是如何工作的？”" data-i18n-aria="hero.qtAria">
           <div class="qt__head" aria-hidden="true">
             <span class="qt__dir"><span data-i18n="mock.dir">English → 中文</span><svg viewBox="0 0 24 24"><path d="m7 15l5 5l5-5M7 9l5-5l5 5"/></svg></span>
+            <span class="xmas-qt-holly">🎄 2026</span>
             <span class="qt__close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
           </div>
           <div class="qt__pane" aria-hidden="true">
