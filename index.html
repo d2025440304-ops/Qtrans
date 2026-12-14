@@ -565,8 +565,7 @@ button.nav__link.lang-switch { font: inherit; background: none; border: 0; curso
   .hk-popup .qt__src { font-size: 17px; line-height: 24px; }
   .hk-popup .qt__out { font-size: 15px; line-height: 22px; }
 }
-/* Hero 入口双列展示：左侧保留原版实时模拟窗，右侧嵌入式 45 秒实机演示视频；
-   让 .hero 高度自适应（height: auto; min-height: 100svh），避免矮屏下视频底部控制栏溢出被下一区块遮挡或误触 */
+/* Hero 入口双列展示（遵循 design-taste-frontend：无伪造顶栏/状态点/emoji/黑边，等高对齐，零裁切零缩放保证原生视频控件精准点击） */
 main > .hero.hero--centred { height: auto; min-height: 100vh; min-height: 100svh; }
 .hero.hero--centred > .wrap { height: auto; }
 .hero-showcase {
@@ -580,81 +579,31 @@ main > .hero.hero--centred { height: auto; min-height: 100vh; min-height: 100svh
 }
 .hero-showcase > .hero__window {
   margin-top: 0;
-  min-height: 360px;
+  min-height: 0;
+  height: auto;
 }
 .hero-showcase > .hero__window > .ly-piece {
   width: calc(100% - 2 * var(--s-5));
   top: var(--s-5);
 }
-.hero-video-card {
+/* 16:9 实机演示视频槽（client-slots：满框无黑边、无装饰顶栏、无 transform/clip-path） */
+.hero-video {
   position: relative;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
   border-radius: var(--r-lg, 16px);
-  border: 1px solid rgba(28, 28, 30, .14);
-  background: #141416;
-  box-shadow: 0 1px 2px rgb(0 0 0 / .08), 0 28px 56px -26px rgb(38 37 30 / .45);
   overflow: hidden;
+  background: var(--p-surface);
+  box-shadow: inset 0 0 0 1px rgba(38, 37, 30, .10), 0 24px 48px -28px rgba(38, 37, 30, .36);
 }
-.hero-video-card__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, .10);
-  background: #1d1e22;
-  color: #e7e8eb;
-  font-size: 13px;
-}
-.hero-video-card__title {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.hero-video-card__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, .22);
-  flex: none;
-}
-.hero-video-card__mute {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .18);
-  background: rgba(255, 255, 255, .08);
-  color: #f4f4f5;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.3;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background .15s, border-color .15s;
-}
-.hero-video-card__mute:hover { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .32); }
-.hero-video-card__mute:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
-.hero-video-card__stage {
-  position: relative;
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  background: #0e0e10;
-}
-.hero-video-card__media {
+.hero-video__media {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  background: #0e0e10;
+  height: 100%;
+  object-fit: cover;
+  background: #141416;
   transform: none !important;
   scale: 1 !important;
   clip-path: none !important;
@@ -664,13 +613,12 @@ main > .hero.hero--centred { height: auto; min-height: 100vh; min-height: 100svh
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-5);
   }
-  .hero-video-card { order: -1; }
+  .hero-video { order: -1; }
   .hero-showcase > .hero__window { min-height: 300px; }
 }
 @media (max-width: 639px) {
   .hero-showcase { margin-top: var(--s-5); gap: var(--s-4); }
-  .hero-video-card { border-radius: 12px; }
-  .hero-video-card__bar { padding: 8px 12px; font-size: 12.5px; }
+  .hero-video { border-radius: var(--r-md, 12px); }
   .hero-showcase > .hero__window { min-height: 240px; }
   .hero-showcase > .hero__window > .ly-piece { top: var(--s-4); width: calc(100% - 2 * var(--s-4)); left: var(--s-4); transform: none; }
 }
@@ -815,17 +763,12 @@ html:not(.is-xmas) .xmas-footer-note { display: none; }
             </div>
           </div>
         </div>
-        <div class="hero-video-card">
-          <div class="hero-video-card__bar">
-            <span class="hero-video-card__title"><span class="hero-video-card__dot" aria-hidden="true"></span><span data-i18n="video.h">45 秒实机演示</span></span>
-            <button type="button" class="hero-video-card__mute" id="heroMuteBtn" aria-pressed="false"><span id="heroMuteIcon" aria-hidden="true">🔇</span><span id="heroMuteText" data-i18n="video.unmute">开启声音</span></button>
-          </div>
-          <div class="hero-video-card__stage">
-            <video id="heroDemoVideo" class="hero-video-card__media" controls autoplay muted loop playsinline preload="metadata" poster="assets/video/demo-poster.jpg" width="960" height="540" aria-label="QuickTranslate 45 秒实机演示视频" data-i18n-aria="video.aria">
-              <source src="assets/video/demo.mp4" type="video/mp4">
-            </video>
-          </div>
-        </div>
+        <!-- CLIENT FILE demo: assets/video/demo.mp4 (960x540, H.264, 45s product walkthrough) and assets/video/demo-poster.jpg -->
+        <figure class="hero-video">
+          <video class="hero-video__media" controls autoplay muted loop playsinline preload="metadata" poster="assets/video/demo-poster.jpg" width="960" height="540" aria-label="QuickTranslate 45 秒实机演示视频" data-i18n-aria="video.aria">
+            <source src="assets/video/demo.mp4" type="video/mp4">
+          </video>
+        </figure>
       </div>
     </div></div>
   </section>
@@ -1992,36 +1935,6 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
 
   syncUI();
   start();
-})();
-</script>
-<script>
-/* Hero 嵌入式视频音量同步控制（与原生 controls 双向同步，保证随时一键开/关声音） */
-(() => {
-  const video = document.getElementById('heroDemoVideo');
-  const btn = document.getElementById('heroMuteBtn');
-  const icon = document.getElementById('heroMuteIcon');
-  const text = document.getElementById('heroMuteText');
-  if (!video || !btn || !icon || !text) return;
-
-  function sync() {
-    const isMuted = video.muted || video.volume === 0;
-    const isEn = document.documentElement.lang === 'en';
-    icon.textContent = isMuted ? '🔇' : '🔊';
-    text.textContent = isMuted ? (isEn ? 'Unmute' : '开启声音') : (isEn ? 'Mute' : '静音');
-    text.dataset.i18n = isMuted ? 'video.unmute' : 'video.mute';
-    btn.setAttribute('aria-pressed', String(!isMuted));
-  }
-
-  btn.addEventListener('click', () => {
-    video.muted = !video.muted;
-    if (!video.muted && video.volume === 0) video.volume = 1;
-    if (video.paused) video.play().catch(() => {});
-    sync();
-  });
-
-  video.addEventListener('volumechange', sync);
-  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-  sync();
 })();
 </script>
 </body>
