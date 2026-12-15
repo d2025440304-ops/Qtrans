@@ -67,6 +67,7 @@
 }
 /* 手机浏览器默认把小字放大（text autosizing），关掉以保持设计尺寸 */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { overflow-x: hidden; }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/ui/terminal-run/fragment.css">
@@ -505,8 +506,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .promise__step { display: flex; gap: var(--s-3); align-items: baseline; font-size: 15px; color: var(--muted); }
 .promise__no { font-family: var(--font-mono); font-size: 12px; color: var(--p-accent); flex: none; }
 @media (max-width: 639px) { .promise__steps { grid-template-columns: 1fr; gap: var(--s-2); } }
-/* 英文切换钮 + 一键试用区 */
-button.nav__link.lang-switch { font: inherit; background: none; border: 0; cursor: pointer; color: var(--ink); }
+/* 语言切换胶囊 + 一键试用区 */
+.lang-switch { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); flex: none; }
+.lang-switch__btn { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--t-body); font-weight: 500; line-height: 1; padding: 6px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background .15s ease, color .15s ease; }
+.lang-switch__btn:hover:not([aria-pressed="true"]) { color: var(--ink); }
+.lang-switch__btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+.lang-switch__btn:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 1px; }
 /* 右上角的切换钮在手机/平板上也要露出（kit 默认 ≤1023px 只留主按钮） */
 @media (max-width: 1023px) {
   .nav:not(.is-open) .nav__actions > .lang-switch { display: inline-flex; }
@@ -522,21 +527,24 @@ button.nav__link.lang-switch { font: inherit; background: none; border: 0; curso
 .trial__swap svg { width: 18px; height: 18px; }
 .trial__swap:hover { border-color: var(--p-accent); }
 .trial__bar { display: flex; gap: var(--s-4); align-items: center; margin-top: var(--s-4); flex-wrap: wrap; }
-.trial__examples { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
+.trial__examples { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; max-width: 100%; min-width: 0; }
+.trial__examples .btn { max-width: 100%; height: auto; min-height: var(--btn-h); white-space: normal; text-align: left; line-height: 1.35; padding-block: 10px; }
 .trial__note { margin: var(--s-3) 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
 @media (max-width: 900px) {
   .trial { grid-template-columns: 1fr; flex: none; }
   .trial__input { min-height: 120px; }
   .trial__swap { transform: rotate(90deg); }
 }
-/* 320px 极小屏：导航三件套（logo+下载钮+菜单钮）防溢出，英文钮文案更长 */
+/* 320px-420px 小屏：导航三件套 + 语言胶囊防溢出，语言胶囊字号保持不小于正文 */
 @media (max-width: 420px) {
   .nav__logo .mark { display: none; }
   .nav__logo { font-size: 13px; }
   .nav__bar { gap: var(--s-1); }
-  .nav__actions { gap: var(--s-2); }
-  .nav__actions > .lang-switch { padding-inline: 4px; font-size: 13px; }
-  .nav:not(.is-open) .nav__actions .btn { padding-inline: 6px; font-size: 12.5px; }
+  .nav__actions { gap: var(--s-1); }
+  .lang-switch { padding: 2px; }
+  .lang-switch__btn { font-size: var(--t-body); padding: 5px 7px; }
+  .nav:not(.is-open) .nav__actions .btn { height: 38px; padding-inline: 8px; font-size: 12.5px; }
+  .nav__toggle { width: 38px; height: 38px; }
 }
 /* 真实模拟快捷键演示区（#hotkey-demo） */
 .hk-demo { margin-top: var(--s-6); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow: hidden; }
@@ -681,7 +689,10 @@ html:not(.is-xmas) .xmas-footer-note { display: none; }
       <div class="nav__item"><a class="nav__link" href="#faq" data-i18n="nav.faq">常见问题</a></div>
     </nav>
     <div class="nav__actions">
-      <button type="button" class="nav__link lang-switch" aria-label="切换到英文" aria-pressed="false">EN</button>
+      <div class="lang-switch" role="group" aria-label="语言切换 / Language">
+        <button type="button" class="lang-switch__btn" data-lang="zh" aria-pressed="true">中文</button>
+        <button type="button" class="lang-switch__btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
       <a class="btn btn--primary" href="https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-arm64.dmg" data-i18n="cta.download">下载 DMG</a>
       <a class="nav__link nav__gh" href="https://github.com/d2025440304-ops/Qtrans">GitHub</a>
     </div>
@@ -1404,7 +1415,7 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
   };
   const root = document.documentElement;
   const lang = () => (root.lang === 'en' ? 'en' : 'zh');
-  function apply(l) {
+  function apply(l, persist) {
     const d = l === 'en' ? EN : ZH;
     document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.dataset.i18n; if (k in d.text) el.textContent = d.text[k]; });
     document.querySelectorAll('[data-i18n-html]').forEach((el) => { const k = el.dataset.i18nHtml; if (k in d.html) el.innerHTML = d.html[k]; });
@@ -1414,20 +1425,27 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
     document.title = TITLE[l];
     const md = document.querySelector('meta[name="description"]'); if (md) md.content = DESC[l];
     const og = document.querySelector('meta[property="og:title"]'); if (og) og.content = TITLE[l];
-    /* 两个切换钮（导航中间 + 右上角）同步状态 */
-    document.querySelectorAll('.lang-switch').forEach((tog) => {
-      tog.textContent = l === 'en' ? '中文' : 'EN';
-      tog.setAttribute('aria-pressed', String(l === 'en'));
-      tog.setAttribute('aria-label', l === 'en' ? '切换到中文' : 'Switch to English');
+    /* 语言胶囊同步高亮状态 */
+    document.querySelectorAll('.lang-switch__btn').forEach((btn) => {
+      const active = btn.dataset.lang === l;
+      btn.setAttribute('aria-pressed', String(active));
     });
-    try { localStorage.setItem('qt-lang', l); } catch (e) { /* 无痕模式等场景写不进就算了 */ }
+    if (persist) {
+      try { localStorage.setItem('qt-lang', l); } catch (e) { /* 无痕模式等场景写不进就算了 */ }
+    }
     if (window.__qtOnLang) window.__qtOnLang(l);
     if (window.__qtDiagram) window.__qtDiagram(l);
   }
   let saved = null;
   try { saved = localStorage.getItem('qt-lang'); } catch (e) { }
-  apply(saved === 'en' || saved === 'zh' ? saved : ((navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'zh'));
-  document.querySelectorAll('.lang-switch').forEach((tog) => tog.addEventListener('click', () => apply(lang() === 'en' ? 'zh' : 'en')));
+  const browserLang = (navigator.language || '').toLowerCase();
+  apply(saved === 'en' || saved === 'zh' ? saved : (browserLang.startsWith('zh') ? 'zh' : 'en'), false);
+  document.querySelectorAll('.lang-switch__btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.lang === 'en' ? 'en' : 'zh';
+      apply(next, true);
+    });
+  });
 
 
   /* ---- 竞速图跟随语言切换：canvas 图按语言 spec 重绘（TPDiagram.mount 会先销毁旧实例） ---- */
