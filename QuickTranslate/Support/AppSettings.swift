@@ -60,7 +60,38 @@ enum SupportedLanguage: String, CaseIterable, Sendable, Identifiable {
 
     /// 代码对应的展示名称；未知代码原样返回（Provider 可能给出表外代码）。
     static func named(_ code: String) -> String {
-        SupportedLanguage(rawValue: code)?.displayName ?? code
+        if let known = SupportedLanguage(rawValue: code) {
+            return known.displayName
+        }
+        switch code {
+        case "id": return "Bahasa Indonesia"
+        case "ms": return "Bahasa Melayu"
+        case "vi": return "Tiếng Việt"
+        case "th": return "ไทย"
+        case "ar": return "العربية"
+        case "nl": return "Nederlands"
+        case "pl": return "Polski"
+        case "tr": return "Türkçe"
+        default: return code
+        }
+    }
+
+    /// 检测器专用语言映射：在 11 个设置语种之外补齐常见语种（如印尼语 `id`），避免低置信或表外语种被误归为英文。
+    static func detectedCode(for language: NLLanguage) -> String? {
+        if let base = code(for: language) {
+            return base
+        }
+        switch language {
+        case .indonesian: return "id"
+        case .malay: return "ms"
+        case .vietnamese: return "vi"
+        case .thai: return "th"
+        case .arabic: return "ar"
+        case .dutch: return "nl"
+        case .polish: return "pl"
+        case .turkish: return "tr"
+        default: return nil
+        }
     }
 
     /// 系统语言识别结果 → ISO 代码；表外语言返回 nil（由调用方按 auto 处理）。

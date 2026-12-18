@@ -480,6 +480,9 @@ struct TranslationView: View {
                 paneTitle("原文")
                 Spacer(minLength: 8)
                 if !viewModel.inputText.isEmpty {
+                    Text("\(viewModel.inputText.count) 字")
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.secondary.opacity(0.75))
                     clearInputButton
                 }
             }

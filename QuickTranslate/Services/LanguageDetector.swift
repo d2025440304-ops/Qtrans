@@ -14,9 +14,10 @@ struct LanguageDetector: Sendable {
 
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(trimmed)
-        guard let language = recognizer.dominantLanguage else {
+        let hypotheses = recognizer.languageHypotheses(withMaximum: 1)
+        guard let (language, confidence) = hypotheses.first, confidence >= 0.45 else {
             return nil
         }
-        return SupportedLanguage.code(for: language)
+        return SupportedLanguage.detectedCode(for: language)
     }
 }

@@ -423,6 +423,32 @@ struct TranslationViewModelTests {
         #expect(NSPasteboard.general.string(forType: .string) == "hello")
         vm.cancel()
     }
+
+    @Test("纯 emoji 输入不请求翻译服务且原样返回")
+    func pureEmojiSkipsProvider() async throws {
+        let recorder = RecordingProvider(result: "should-not-be-called")
+        let service = TranslationService(provider: recorder)
+        let result = try await service.translate(text: "😀😀😀")
+        #expect(recorder.callCount == 0)
+        #expect(result.translatedText == "😀😀😀")
+    }
+
+    @Test("印尼语不会被误标为 English")
+    func indonesianIsNotMislabeledAsEnglish() async throws {
+        let recorder = RecordingProvider(result: "Good morning, how are you today? I want to go to the market.")
+        let service = TranslationService(provider: recorder)
+        let result = try await service.translate(text: "Selamat pagi, apa kabar hari ini? Saya ingin pergi ke pasar.")
+        #expect(result.sourceLanguage != "en")
+        #expect(TranslationViewModel.directionText(source: result.sourceLanguage, target: result.targetLanguage) != "English → 简体中文")
+    }
+
+    @Test("超 500 字符在 MyMemoryProvider 下分块完整保留")
+    func longTextChunksWithoutTruncation() {
+        let sample = String(repeating: "Hello world. ", count: 80) // 1040 chars
+        let chunks = MyMemoryProvider.chunks(of: sample)
+        #expect(chunks.count >= 3)
+        #expect(chunks.joined() == sample)
+    }
 }
 
 /// 可控的 Mock Provider：可指定结果或错误。

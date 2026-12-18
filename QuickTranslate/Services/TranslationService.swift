@@ -39,11 +39,26 @@ struct TranslationService: Sendable {
                    defaultTargetLanguage: String? = nil) async throws -> TranslationResult {
         try Task.checkCancellation()
         let start = Date()
+        // 无可翻译字母/表意文字（如纯 emoji、纯标点符号）直接原样返回，不请求翻译端点。
+        guard Self.containsTranslatableText(text) else {
+            let fallbackTarget = targetLanguage ?? defaultTargetLanguage ?? "en"
+            return TranslationResult(
+                sourceText: text,
+                sourceLanguage: sourceLanguage ?? "auto",
+                targetLanguage: fallbackTarget,
+                translatedText: text,
+                provider: provider.name,
+                latency: Date().timeIntervalSince(start),
+                timestamp: start,
+                dictionary: nil
+            )
+        }
         let detected = sourceLanguage ?? detector.detect(text)
         try Task.checkCancellation()
-        // 短口语英文（如 "i love u"）检测可能返回 nil；
-        // 只要不含中日韩字符就按英文处理，保证展开缩写且目标语言为中文。
-        let effectiveSource: String? = detected ?? (Self.containsCJK(text) ? nil : "en")
+        // 仅当未识别出语言且命中英文口语缩写（如 "i love u"）时才按英文兜底；
+        // 其余未识别的拉丁文本保持 nil（走 auto），避免将印尼语等语种误标为英文。
+        let hasEnglishSlang = detected == nil && !Self.containsCJK(text) && slangExpander.expand(text) != text
+        let effectiveSource: String? = detected ?? (hasEnglishSlang ? "en" : nil)
         // 目标优先级：显式指定 > 默认目标语言 > 传统自动规则（英文→中文、其余→英文）。
         // 默认目标与源语言相同时原样显示：文本已在目标语言里，再翻一遍只会添乱。
         let isIdentity = targetLanguage == nil
@@ -123,5 +138,9 @@ struct TranslationService: Sendable {
 
     private static func containsCJK(_ text: String) -> Bool {
         text.unicodeScalars.contains(where: \.properties.isIdeographic)
+    }
+
+    private static func containsTranslatableText(_ text: String) -> Bool {
+        text.unicodeScalars.contains(where: { CharacterSet.letters.contains($0) || $0.properties.isIdeographic })
     }
 }

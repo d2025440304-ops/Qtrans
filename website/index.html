@@ -855,8 +855,8 @@ html:not(.is-xmas) .xmas-footer-note { display: none; }
       <div class="trial">
         <div class="trial__col">
           <label class="trial__label" for="trialInput" data-i18n="trial.inputLabel">输入要翻译的文字</label>
-          <textarea id="trialInput" class="trial__input" rows="4" maxlength="500" placeholder="输入英文或中文…" data-i18n-ph="trial.ph" aria-describedby="trialCount"></textarea>
-          <div class="trial__meta"><span id="trialDir" class="trial__dir"></span><span id="trialCount">0 / 500</span></div>
+          <textarea id="trialInput" class="trial__input" rows="4" placeholder="输入英文或中文…" data-i18n-ph="trial.ph" aria-describedby="trialCount"></textarea>
+          <div class="trial__meta"><span id="trialDir" class="trial__dir"></span><span id="trialCount">0 字</span></div>
         </div>
         <div class="trial__mid">
           <button type="button" class="trial__swap" id="trialSwap" aria-label="交换翻译方向" data-i18n-aria="trial.swap"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4"/><path d="M3 8h13"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8"/></svg></button>
@@ -1563,7 +1563,10 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       const r = await fetch(url, { signal });
       if (!r.ok) throw new Error('http ' + r.status);
       const j = await r.json();
-      const t = Array.isArray(j) && typeof j[0] === 'string' ? j[0] : '';
+      let t = '';
+      if (Array.isArray(j)) {
+        t = j.map((item) => (typeof item === 'string' ? item : (Array.isArray(item) && typeof item[0] === 'string' ? item[0] : ''))).join('');
+      }
       if (!valid(origSrc, sendSrc, t)) throw new Error('invalid');
       return t.trim();
     };
@@ -1605,8 +1608,39 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
         });
     };
 
-    return async function translate(text, pr, outerSignal, opts) {
-      const src = text.trim();
+    const chunkText = (input, maxLen = 450) => {
+      if (input.length <= maxLen) return [{ text: input, sep: '' }];
+      const out = [];
+      let i = 0;
+      while (i < input.length) {
+        if (input.length - i <= maxLen) {
+          out.push({ text: input.slice(i), sep: '' });
+          break;
+        }
+        let end = i + maxLen;
+        let cut = -1;
+        for (let k = end - 1; k > i; k--) {
+          const ch = input[k];
+          if (ch === '\n') { cut = k + 1; break; }
+          if ('.!?。！？；;'.includes(ch) && cut < 0) cut = k + 1;
+        }
+        if (cut < 0) {
+          for (let k = end - 1; k > i; k--) {
+            if (/\s/.test(input[k])) { cut = k + 1; break; }
+          }
+        }
+        if (cut <= i) cut = end;
+        const raw = input.slice(i, cut);
+        const m = raw.match(/(\s+)$/);
+        const sep = m ? m[1] : '';
+        const core = sep ? raw.slice(0, -sep.length) : raw;
+        out.push({ text: core, sep });
+        i = cut;
+      }
+      return out;
+    };
+
+    const translateSingle = async (src, pr, outerSignal, opts) => {
       const sendText = (pr[0] === 'en' && pr[1].startsWith('zh')) ? expandSlang(src) : src;
       const key = pr[0] + '|' + pr[1] + ':' + sendText;
       if (cache.has(key)) return cache.get(key);
@@ -1651,6 +1685,37 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
         if (outerSignal) outerSignal.removeEventListener('abort', onOuterAbort);
       }
     };
+
+    return async function translate(text, pr, outerSignal, opts) {
+      const src = text.trim();
+      if (!/\p{L}/u.test(src)) return src;
+      const chunks = chunkText(src, 450);
+      if (chunks.length === 1) {
+        return translateSingle(src, pr, outerSignal, opts);
+      }
+      const parts = [];
+      let anySucceeded = false;
+      let lastErr = null;
+      for (const ch of chunks) {
+        if (outerSignal && outerSignal.aborted) throw new DOMException('Aborted', 'AbortError');
+        const piece = ch.text.trim();
+        if (!piece || !/\p{L}/u.test(piece)) {
+          parts.push(ch.text + ch.sep);
+          continue;
+        }
+        try {
+          const t = await translateSingle(piece, pr, outerSignal, opts);
+          anySucceeded = true;
+          parts.push(t + ch.sep);
+        } catch (e) {
+          if (e && e.name === 'AbortError') throw e;
+          lastErr = e;
+          parts.push(ch.text + ch.sep);
+        }
+      }
+      if (!anySucceeded && lastErr) throw lastErr;
+      return parts.join('').trim();
+    };
   })();
   window.__qtTranslate = translate;
 
@@ -1660,13 +1725,40 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
   const copyBtn = $('trialCopy'), dirEl = $('trialDir'), statusEl = $('trialStatus'), countEl = $('trialCount');
   if (inp && out) {
     const MSG = {
-      zh: { busy: '翻译中…', timeoutRetry: '请求超时，正在自动切换备用端点重试…', fail: '请求失败：可能已达免费额度，稍后再试，或下载桌面端本地使用。', timeout: '等待超时：免费端点响应太慢，稍后再试，或下载桌面端本地使用。', copied: '已复制', copyFail: '复制失败，请手动选中译文复制。', autoZhEn: '自动检测：中文 → 英文', autoEnZh: '自动检测：英文 → 中文', autoIdle: '自动检测（中英互译）', enZh: '英文 → 中文', zhEn: '中文 → 英文', empty: '先输入一点文字再翻译。' },
-      en: { busy: 'Translating…', timeoutRetry: 'Request timed out — retrying with fallback endpoint…', fail: 'Request failed: the free quota may be exhausted — try again later, or download the desktop app.', timeout: 'Timed out: the free endpoint is too slow — try again later, or download the desktop app.', copied: 'Copied', copyFail: 'Copy failed — select the translation manually.', autoZhEn: 'Auto-detected: Chinese → English', autoEnZh: 'Auto-detected: English → Chinese', autoIdle: 'Auto-detect (Chinese ⇄ English)', enZh: 'English → Chinese', zhEn: 'Chinese → English', empty: 'Type something first.' }
+      zh: { busy: '翻译中…', timeoutRetry: '请求超时，正在自动切换备用端点重试…', fail: '请求失败：可能已达免费额度，稍后再试，或下载桌面端本地使用。', timeout: '等待超时：免费端点响应太慢，稍后再试，或下载桌面端本地使用。', copied: '已复制', copyFail: '复制失败，请手动选中译文复制。', autoZhEn: '自动检测：中文 → 英文', autoEnZh: '自动检测：英文 → 中文', autoToEn: '自动检测 → 英文', autoToZh: '自动检测 → 中文', autoIdle: '自动检测（中英互译）', enZh: '英文 → 中文', zhEn: '中文 → 英文', empty: '先输入一点文字再翻译。', noTranslatable: '没有可翻译的文本，已原样保留。' },
+      en: { busy: 'Translating…', timeoutRetry: 'Request timed out — retrying with fallback endpoint…', fail: 'Request failed: the free quota may be exhausted — try again later, or download the desktop app.', timeout: 'Timed out: the free endpoint is too slow — try again later, or download the desktop app.', copied: 'Copied', copyFail: 'Copy failed — select the translation manually.', autoZhEn: 'Auto-detected: Chinese → English', autoEnZh: 'Auto-detected: English → Chinese', autoToEn: 'Auto-detect → English', autoToZh: 'Auto-detect → Chinese', autoIdle: 'Auto-detect (Chinese ⇄ English)', enZh: 'English → Chinese', zhEn: 'Chinese → English', empty: 'Type something first.', noTranslatable: 'No translatable text — kept as-is.' }
     };
     const hasCjk = (t) => /[\u3400-\u9fff\uf900-\ufaff]/.test(t);
+    const hasKanaOrHangul = (t) => /[\u3040-\u30ff\uac00-\ud7af]/.test(t);
+    const hasTranslatable = (t) => /\p{L}/u.test(t);
+    const EN_WORDS = new Set(['the','is','are','was','were','be','been','to','of','and','in','that','have','it','for','not','on','with','this','how','what','does','work','please','bring','report','you','your','we','they','can','will','from','my','hello','hi','thanks','thank','thx','brb','btw','idk','imo','asap','pls','plz','u','ur','gonna','wanna','kinda','lol','ok','okay']);
+    const NON_EN_WORDS = new Set(['selamat','pagi','siang','sore','malam','apa','kabar','hari','ini','saya','aku','ingin','pergi','ke','pasar','yang','dan','tidak','ada','untuk','dengan','dari','kami','kita','kamu','mereka','sudah','belum','bisa','akan','terima','kasih','ini','itu','di','le','la','les','des','une','est','vous','nous','pour','dans','pas','der','die','das','und','ist','ein','eine','wie','nicht','mit','für','el','los','las','del','que','por','para','con','una','como','hola','il','lo','gli','che','per','non','ciao','não','você','isso','olá']);
+    const NON_EN_DIACRITICS = /[äöüßéèêëàâçîïôùûœñ¿¡ãõáíóú]/i;
+    function classifyInput(text) {
+      if (!text || !text.trim()) return { sl: 'auto', tl: 'en', kind: 'idle' };
+      if (hasCjk(text)) return { sl: 'zh-CN', tl: 'en', kind: 'zh' };
+      if (hasKanaOrHangul(text)) return { sl: 'auto', tl: 'en', kind: 'auto-en' };
+      if (!hasTranslatable(text)) return { sl: 'auto', tl: 'zh-CN', kind: 'none' };
+      if (NON_EN_DIACRITICS.test(text)) return { sl: 'auto', tl: 'en', kind: 'auto-en' };
+      const tokens = text.toLowerCase().match(/[a-z]+/g) || [];
+      let enHits = 0, nonEnHits = 0;
+      for (const tok of tokens) {
+        if (EN_WORDS.has(tok)) enHits++;
+        if (NON_EN_WORDS.has(tok)) nonEnHits++;
+      }
+      if (nonEnHits > 0 && nonEnHits >= enHits) return { sl: 'auto', tl: 'en', kind: 'auto-en' };
+      if (enHits > 0 || (tokens.length > 0 && tokens.length <= 2 && nonEnHits === 0)) return { sl: 'en', tl: 'zh-CN', kind: 'en' };
+      return { sl: 'auto', tl: 'en', kind: 'auto-en' };
+    }
     let mode = 'auto', ctrl = null, timer = null, statusKey = null;
-    const detectPair = (text) => hasCjk(text) ? ['zh-CN', 'en'] : ['en', 'zh-CN'];
-    const pair = (text) => mode === 'en-zh' ? ['en', 'zh-CN'] : mode === 'zh-en' ? ['zh-CN', 'en'] : detectPair(text);
+    const pair = (text) => {
+      if (mode === 'en-zh') return ['en', 'zh-CN'];
+      if (mode === 'zh-en') return ['zh-CN', 'en'];
+      const c = classifyInput(text);
+      return [c.sl, c.tl];
+    };
+    const formatCount = (n) => lang() === 'en' ? `${n} chars` : `${n} 字`;
+    const refreshCount = () => { countEl.textContent = formatCount(inp.value.length); };
     const setStatus = (key) => {
       statusKey = key;
       statusEl.textContent = key ? MSG[lang()][key] : '';
@@ -1686,7 +1778,11 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       if (mode === 'en-zh') return m.enZh;
       if (mode === 'zh-en') return m.zhEn;
       if (!text.trim()) return m.autoIdle;
-      return hasCjk(text) ? m.autoZhEn : m.autoEnZh;
+      const c = classifyInput(text);
+      if (c.kind === 'zh') return m.autoZhEn;
+      if (c.kind === 'en') return m.autoEnZh;
+      if (c.kind === 'none') return m.autoIdle;
+      return c.tl === 'zh-CN' ? m.autoToZh : m.autoToEn;
     }
     const refreshDir = () => { dirEl.textContent = dirText(inp.value); };
     async function run() {
@@ -1698,6 +1794,14 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
         setLoading(false);
         out.value = '';
         setStatus('empty');
+        return;
+      }
+      if (!hasTranslatable(text)) {
+        if (ctrl) { ctrl.abort(); ctrl = null; }
+        btn.disabled = false;
+        setLoading(false);
+        out.value = text;
+        setStatus('noTranslatable');
         return;
       }
       if (ctrl) ctrl.abort();
@@ -1719,7 +1823,7 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       }
     }
     inp.addEventListener('input', () => {
-      countEl.textContent = inp.value.length + ' / 500';
+      refreshCount();
       mode = 'auto';
       refreshDir();
       clearTimeout(timer); timer = setTimeout(run, 700);
@@ -1733,9 +1837,9 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       mode = cur[0] === 'en' ? 'zh-en' : 'en-zh';
       if (out.value.trim()) {
         const prevIn = inp.value;
-        inp.value = out.value.slice(0, 500);
+        inp.value = out.value;
         out.value = prevIn;
-        countEl.textContent = inp.value.length + ' / 500';
+        refreshCount();
         setStatus(null);
         refreshDir();
       } else {
@@ -1749,7 +1853,7 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
         const exDir = b.getAttribute('data-dir');
         mode = (exDir === 'en-zh' || exDir === 'zh-en') ? exDir : 'auto';
         inp.value = b.getAttribute('data-ex');
-        countEl.textContent = inp.value.length + ' / 500';
+        refreshCount();
         run();
       });
     });
@@ -1759,10 +1863,12 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       catch (e) { setStatus('copyFail'); }
     });
     window.__qtOnLang = () => {
+      refreshCount();
       refreshDir();
       if (statusKey) statusEl.textContent = MSG[lang()][statusKey];
       if (ctrl && !out.value) out.placeholder = MSG[lang()].busy;
     };
+    refreshCount();
     refreshDir();
   }
 })();
