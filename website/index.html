@@ -790,8 +790,8 @@ html:not(.is-xmas) .xmas-footer-note { display: none; }
         </div>
         <!-- CLIENT FILE demo: assets/video/demo.mp4 (960x540, H.264, 45s product walkthrough) and assets/video/demo-poster.jpg -->
         <figure class="hero-video">
-          <video class="hero-video__media" controls autoplay muted loop playsinline preload="metadata" poster="assets/video/demo-poster.jpg" width="960" height="540" aria-label="QuickTranslate 45 秒实机演示视频" data-i18n-aria="video.aria">
-            <source src="assets/video/demo.mp4" type="video/mp4">
+          <video class="hero-video__media" id="heroVideo" controls autoplay muted loop playsinline preload="metadata" poster="assets/video/demo-poster.jpg" width="960" height="540" aria-label="QuickTranslate 45 秒实机演示视频" data-i18n-aria="video.aria">
+            <source id="heroVideoSrc" src="assets/video/demo.mp4" type="video/mp4">
           </video>
         </figure>
       </div>
@@ -1439,6 +1439,19 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
     document.title = TITLE[l];
     const md = document.querySelector('meta[name="description"]'); if (md) md.content = DESC[l];
     const og = document.querySelector('meta[property="og:title"]'); if (og) og.content = TITLE[l];
+    const vid = document.getElementById('heroVideo');
+    const vsrc = document.getElementById('heroVideoSrc');
+    if (vid && vsrc) {
+      const nextSrc = l === 'en' ? 'assets/video/demo-en.mp4' : 'assets/video/demo.mp4';
+      const nextPoster = l === 'en' ? 'assets/video/demo-en-poster.jpg' : 'assets/video/demo-poster.jpg';
+      if (vid.getAttribute('poster') !== nextPoster) vid.setAttribute('poster', nextPoster);
+      if (vsrc.getAttribute('src') !== nextSrc) {
+        const wasPaused = vid.paused;
+        vsrc.setAttribute('src', nextSrc);
+        vid.load();
+        if (!wasPaused || vid.autoplay) vid.play().catch(() => {});
+      }
+    }
     /* 语言胶囊同步高亮状态 */
     document.querySelectorAll('.lang-switch__btn').forEach((btn) => {
       const active = btn.dataset.lang === l;
