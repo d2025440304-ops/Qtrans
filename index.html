@@ -530,6 +530,14 @@ html, body { overflow-x: hidden; }
 .trial__examples { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; max-width: 100%; min-width: 0; }
 .trial__examples .btn { max-width: 100%; height: auto; min-height: var(--btn-h); white-space: normal; text-align: left; line-height: 1.35; padding-block: 10px; }
 .trial__note { margin: var(--s-3) 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+.trial__note--sub { margin-top: 6px; font-size: 12.5px; opacity: .88; }
+.trial__status { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; line-height: 1.5; }
+.trial__status.is-busy { color: var(--ink); font-weight: 500; }
+.trial__status.is-quota { color: #b42318; }
+.trial__status a { color: var(--p-accent); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
+.trial__spin { display: inline-block; width: 12px; height: 12px; flex: none; border: 2px solid color-mix(in oklab, var(--ink) 18%, transparent); border-top-color: var(--p-accent); border-radius: 50%; animation: qt-spin .7s linear infinite; }
+@keyframes qt-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .trial__spin { animation: none; } }
 @media (max-width: 900px) {
   .trial { grid-template-columns: 1fr; flex: none; }
   .trial__input { min-height: 120px; }
@@ -864,7 +872,7 @@ html:not(.is-xmas) .xmas-footer-note { display: none; }
         <div class="trial__col">
           <label class="trial__label" for="trialOut" data-i18n="trial.outLabel">译文</label>
           <textarea id="trialOut" class="trial__input" rows="4" readonly placeholder="译文会出现在这里" data-i18n-ph="trial.outPh"></textarea>
-          <div class="trial__meta"><span id="trialStatus" role="status"></span><button type="button" class="btn btn--secondary trial__copy" id="trialCopy" data-i18n="trial.copy">复制译文</button></div>
+          <div class="trial__meta"><span id="trialStatus" class="trial__status" role="status"></span><button type="button" class="btn btn--secondary trial__copy" id="trialCopy" data-i18n="trial.copy">复制译文</button></div>
         </div>
       </div>
       <div class="trial__bar">
@@ -877,6 +885,7 @@ html:not(.is-xmas) .xmas-footer-note { display: none; }
         </span>
       </div>
       <p class="trial__note" data-i18n="trial.note">试用走免费在线端点，文字会发往第三方服务器，额度有限，请勿输入敏感内容。下载桌面端（Mac 按 ⌃⌘M、Windows 按 Ctrl+Alt+M）即可本地随时唤起。</p>
+      <p class="trial__note trial__note--sub" data-i18n="trial.dictNote">说明：音标、释义与朗读词典卡片仅桌面端（Mac / Windows）提供，网页试用仅返回译文。</p>
     </div>
   </section>
 
@@ -1420,8 +1429,8 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
 /* 中英整页切换（localStorage 记住偏好）+ 一键试用区：MyMemory 免费端点直连，自动判向，新输入取消旧请求。
    试用说明里明示文字会发往 MyMemory 服务器；本页不记录、不落盘用户输入（除浏览器内存）。 */
 (() => {
-  const ZH = { text: {"a11y.skip":"跳到主要内容","a11y.skipAlt":" (Skip to content)","nav.trial":"免装试用","nav.features":"功能","nav.engine":"翻译引擎","nav.scenarios":"使用场景","nav.build":"构建","nav.faq":"常见问题","cta.download":"下载 DMG","cta.downloadWin":"下载 Windows","hero.notice":"macOS 26+ · Windows · 中文 ↔ English","hero.privacy":"只有你选中的那一句会发往你选择的翻译服务（Google / MyMemory / ldfy），其余内容不离开你的设备。无需账号，Key 只存本机。","win.cta":"Windows v1.0.1（x64 / ARM64 安装包 + 便携版）","win.note":"快捷键 Ctrl+Alt+M · 未签名版本如遇 SmartScreen 提示，选「更多信息 → 仍要运行」","build.winNote":"Windows v1.0.1（x64 / ARM64 安装包 + 便携版）· 快捷键 Ctrl+Alt+M · 未签名版本如遇 SmartScreen 提示，选「更多信息 → 仍要运行」","xmas.ribbon":"🎄 圣诞快乐！QuickTranslate 限时圣诞特别版上线（12.13 – 12.26）· 免费下载 Mac / Windows 客户端","xmas.badge":"限时圣诞特别版 · 12.13 – 12.26","xmas.snowOn":"圣诞氛围：开","xmas.snowOff":"圣诞氛围：关","xmas.footer":"🎄 祝你圣诞快乐，编译一路绿灯","cta.try":"免装试用","mock.dir":"英文 → 中文","mock.src":"原句","mock.dst":"译文","mock.loading":"翻译中…","mock.copied":"已复制","trial.h":"免装试用","trial.lead":"不用下载安装，在这里直接输入文字即可翻译。自动检测中英方向，停止输入片刻后自动出结果。","trial.inputLabel":"输入要翻译的文字","trial.outLabel":"译文","trial.copy":"复制译文","trial.btn":"翻译","trial.note":"试用走免费在线端点，文字会发往第三方服务器，额度有限，请勿输入敏感内容。下载桌面端（Mac 按 ⌃⌘M、Windows 按 Ctrl+Alt+M）即可本地随时唤起。","video.h":"45 秒实机演示","video.unmute":"开启声音","video.mute":"静音","video.lead":"从按下 ⌃⌘M 唤起窗口、自动读取选中文字，到多源竞速出译文与词典卡片——完整工作流一次看完。","hotkeyDemo.h":"选中即译，现在就试","hotkeyDemo.lead":"在下方段落里选中任意一句英文，按 ⌃⌘M 或点击浮出的按钮，实时体验 QuickTranslate 翻译窗口。","hotkeyDemo.hint":"选中任意一句，然后按 ⌃⌘M","hotkeyDemo.floatBtn":"翻译 ⌃⌘M","select.h":"选中的文字直接进入翻译窗口","select.lead":"在浏览器或编辑器里选中一段英文，按 ⌃⌘M，QuickTranslate 读取选中的内容并填进输入框，译文随即出现。不切换应用，不抢焦点。","select.link":"查看权限说明","promise.sub":"译文出现在当前窗口之上，光标已经在输入框里，接着打字就行。","promise.s1":"按 ⌃⌘M 唤起窗口","promise.s2":"选中的文字自动读入","promise.s3":"⌘C 复制译文","features.docLink":"阅读产品文档","features.c1t":"用快捷键完成每一步","keys.k1":"唤起或关闭","keys.k2":"关闭","keys.k3":"复制译文","keys.k4":"立即翻译","features.c2t":"自动检测中英方向","menu.badge":"自动检测 · 中英互译","menu.auto":"自动检测（中英互译）","menu.toEn":"翻译成英文","menu.toZh":"翻译成中文","features.c3t":"边输入边翻译","mock.ph":"输入后自动翻译","features.c4t":"拖动调整面板","mock.dict":"词典卡片","mock.pos":"名词","engine.docLink":"阅读架构文档","race.in":"原文","race.sub1":"语言已检测","race.core":"竞速","race.mFree":"免 Key","race.mQuota":"每日配额","race.out":"译文","race.sub2":"先返回的胜出","engine.f1":"失败的端点冷却 60 秒，期间不再参与竞速。","engine.f2":"冷却期满自动重新试探，切换网络或 VPN 不用重启。","engine.f3":"全部端点都在冷却时放行全部。","scenarios.h":"翻译窗口的三种用法","scenarios.lead":"同一个窗口，根据输入给出不同的结果。","scenarios.tab1":"查单词","scenarios.tab2":"读文档","scenarios.tab3":"聊口语","scenarios.l1":"阅读决策记录","scenarios.p2":"技术文档里的术语和代码保持原样。Use std::vector to manage dynamic arrays. 译为“使用 std::vector 管理动态数组。”","scenarios.l2":"查看测试语料","scenarios.p3":"u、thx、brb 这类缩写先还原成规范拼写，再送去翻译。thx for the review, brb 译为“感谢您的评论，马上回来”。","scenarios.l3":"查看缩写词表","build.h":"安装与构建","build.lead":"下载 DMG 双击安装，或用 Xcode 打开工程按 ⌘R 运行。应用常驻菜单栏，按 ⌃⌘M 唤起窗口。","build.f1b":"macOS 26 及以上","build.f1s":"界面用到 Liquid Glass 等系统 API","build.f2b":"Xcode 26 及以上","build.f2s":"构建和运行测试都需要","build.f3b":"Swift 6 严格并发","build.f3s":"网络请求不占用主线程","build.f4b":"131 个单元测试","build.f4s":"竞速熔断、缓存、语言检测","faq.h":"常见问题","faq.intro":"关于权限、隐私和翻译端点。","faq.askLink":"在 GitHub 提问","faq.permTitle":"辅助功能","faq.q1h":"读取选中文字需要什么权限？","faq.q2h":"翻译时文字会发给谁？","faq.q3h":"我的文字会被记录吗？","faq.q4h":"支持哪些翻译方向？","faq.q5h":"可以换成 DeepL 或官方 API 吗？","faq.q6h":"有安装包吗？","footer.lead":"MIT 许可，macOS 26 及以上，Xcode 26 及以上。","footer.lede":"Mac / Windows 即时翻译工具。","footer.c1h":"功能","footer.l1":"选中即译","footer.l2":"窗口细节","footer.l3":"按一下就出来","footer.c2h":"翻译引擎","footer.l4":"多端点竞速","footer.l5":"架构文档","footer.l6":"决策记录","footer.c3h":"使用场景","footer.l7":"三种用法","footer.c4h":"构建","footer.l8":"安装与构建","footer.l9":"常见问题","footer.l10":"问题反馈"}, html: {"hero.h1":"QuickTranslate：<br>Mac / Windows <span style=\"white-space:nowrap\">即时翻译工具</span>","hero.lead":"看到不认识的英文，Mac 按 ⌃⌘M、Windows 按 Ctrl+Alt+M，翻译窗口立刻出现。<br>选中的文字自动读入，多端点错峰竞速；也可无需安装，在本页直接试用。","promise.h":"按一下，<br>就出来。","features.h":"翻译窗口的四个细节。 <span class=\"muted\"><span style=\"white-space:nowrap\">速度、键盘和方向</span>都按原生习惯来。</span>","features.c1p":"⌃⌘M 唤起，Esc 关闭，⌘C 复制译文。<span class=\"only-desk\">⌘↵ 立即翻译，全程不需要鼠标。</span>","features.c2p":"英文译成中文，中文译成英文。<span class=\"only-desk\">语言检测在本地完成，不发网络请求，也可以在窗口左上角手动固定方向。</span>","features.c3p":"停止输入 250 毫秒后开始翻译，新输入会取消上一次请求。<span class=\"only-desk\">粘贴和选中的文字跳过等待。</span>","features.c4p":"拖动分隔条改变原句、译文和词典卡片的高度，<span class=\"only-desk\">拖四角缩放整个窗口。</span>","engine.h":"多端点错峰竞速，<br>先返回的胜出","engine.lead":"QuickTranslate 把文字发给 Google、ldfy 和 MyMemory，错峰竞速。<span class=\"only-desk\">任何一条先成功，结果立刻上屏，其余请求随即取消。</span>","scenarios.p1":"输入单个单词，译文下方会出现词典卡片：音标、按词性分组的释义，还能用系统语音朗读。<span class=\"only-desk\">卡片在译文上屏之后才加载，不拖慢翻译。</span>","faq.q1p":"需要辅助功能权限，在“系统设置 → 隐私与安全性 → 辅助功能”里打开。<span class=\"only-wide\">打开之后，选中的文字会自动读入。</span><span class=\"only-desk\">不授权也能用，手动输入照常翻译。</span>","faq.q2p":"免费端点会把待翻译的文字发给 Google 和 MyMemory 的服务器。<span class=\"only-desk\">配置 ldfy 的 Key 后还会发给 ldfy。</span><span class=\"only-wide\">这些端点不是官方 API，可能随时变动或失效。</span>","faq.q3p":"不会。选中的文字只进入翻译流程，不写进任何日志。<span class=\"only-desk\">Key 只存本机，不离开你的设备。应用不需要账号。</span>","faq.q4p":"自动检测：英文译成中文，其余语言译成英文。<span class=\"only-desk\">也可以在窗口左上角手动固定为英文或中文。</span>","faq.q5p":"可以。实现 TranslationProvider 协议里的一个方法。<span class=\"only-wide\">新的服务就能加进竞速链。</span>","faq.q6p":"有。Mac 可下载 <a class=\"faq__link\" href=\"https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-arm64.dmg\">DMG</a> 后双击「安装.command」安装；Windows 可前往 <a class=\"faq__link\" href=\"https://github.com/d2025440304-ops/Qtrans_Windows/releases/tag/v1.0.1\" target=\"_blank\" rel=\"noopener noreferrer\">Qtrans_Windows v1.0.1 Release</a> 下载安装包或便携版。<span class=\"only-desk\">Mac 版未经 Apple 公证，手动打开请右键确认一次；Windows 版如遇 SmartScreen 提示，选「更多信息 → 仍要运行」。</span>","footer.h":"下载 Mac / Windows 版，<br>在本地立即使用","footer.legal":"&copy; 2026 QuickTranslate &nbsp; <a href=\"https://github.com/d2025440304-ops/Qtrans/blob/main/LICENSE\">MIT 许可</a>"}, aria: {"nav.aria":"主导航","nav.menuAria":"菜单","trial.exAria":"试用示例","scenarios.tabsAria":"翻译窗口的三种用法","hero.qtAria":"QuickTranslate 翻译窗口：原句 How does virtual memory work?，译文“虚拟内存是如何工作的？”","xmas.ribbonAria":"圣诞特别版公告","xmas.toggleAria":"切换圣诞氛围与飘雪特效","video.aria":"QuickTranslate 45 秒实机演示视频","hotkeyDemo.winAria":"QuickTranslate 模拟翻译窗口","hotkeyDemo.closeAria":"关闭翻译窗口","trial.swap":"交换翻译方向","select.edAria":"代码编辑器 buffer.h：第 3 行的 Memory management 被选中","select.qtAria":"QuickTranslate 翻译窗口：原句 Memory management，译文“内存管理”","promise.hAria":"按一下，就出来。","features.keysAria":"快捷键：⌃⌘M 唤起或关闭，Esc 关闭，⌘C 复制译文，⌘↵ 立即翻译","features.menuAria":"翻译方向菜单：自动检测（中英互译）、翻译成英文、翻译成中文","features.typeAria":"QuickTranslate 翻译窗口：输入 What is a race condition?，译文“什么是竞争条件？”","features.dictAria":"QuickTranslate 翻译窗口的三个区域：原句、译文、词典卡片，之间有可拖动的分隔条","engine.raceAria":"原文经过多端点错峰竞速：Google 立即发起，ldfy 与 MyMemory 依次延迟 250 毫秒，先返回的结果成为译文。","scenarios.stageAria":"QuickTranslate 翻译窗口的三种状态：查单词时显示词典卡片，读文档时保留代码，聊口语时先还原缩写","scenarios.qt1Aria":"QuickTranslate 翻译窗口：原句 buffer，译文“缓冲”，词典卡片显示音标 ˈbəfər 和名词释义“缓冲；缓冲器；缓和”","scenarios.qt2Aria":"QuickTranslate 翻译窗口：原句 Use std::vector to manage dynamic arrays.，译文“使用 std::vector 管理动态数组。”","scenarios.qt3Aria":"QuickTranslate 翻译窗口：原句 thx for the review, brb，译文“感谢您的评论，马上回来”","build.termAria":"终端：克隆仓库，进入目录，打开工程，运行测试，131 个测试全部通过","faq.permAria":"系统设置的辅助功能列表：QuickTranslate 的开关已打开"}, ph: {"trial.ph":"输入英文或中文…","trial.outPh":"译文会出现在这里"} };
-  const EN = { text: {"nav.trial":"Try in browser","nav.features":"Features","nav.engine":"Engine","nav.scenarios":"Scenarios","nav.build":"Build","nav.faq":"FAQ","cta.download":"Download DMG","cta.downloadWin":"Download Windows","cta.try":"Try in browser","hero.notice":"macOS 26+ · Windows · 中文 ↔ English","hero.privacy":"Only the sentence you select is sent to the translation provider you choose (Google / MyMemory / ldfy). Nothing else leaves your device. No account; keys stay on your device.","win.cta":"Windows v1.0.1 (x64 / ARM64 Installer + Portable)","win.note":"Hotkey Ctrl+Alt+M · Unsigned build: if SmartScreen prompts, choose \"More info → Run anyway\"","build.winNote":"Windows v1.0.1 (x64 / ARM64 Installer + Portable) · Hotkey Ctrl+Alt+M · Unsigned build: if SmartScreen prompts, choose \"More info → Run anyway\"","xmas.ribbon":"🎄 Merry Christmas! QuickTranslate Christmas Edition (Dec 13–26) · Free Mac & Windows App","xmas.badge":"Christmas Edition · Dec 13–26","xmas.snowOn":"Holiday: On","xmas.snowOff":"Holiday: Off","xmas.footer":"🎄 Happy Holidays & Green Builds","trial.h":"Try in browser","trial.lead":"Type text here to translate right in your browser — no install needed. Direction is detected automatically and translation starts as you pause.","trial.inputLabel":"Text to translate","trial.outLabel":"Translation","trial.btn":"Translate","trial.copy":"Copy translation","trial.note":"The trial uses free public endpoints: your text is sent to third-party servers with limited daily quota, so please do not enter sensitive content. Download the desktop app (⌃⌘M on Mac, Ctrl+Alt+M on Windows) to run locally anytime.","video.h":"45-second walkthrough","video.unmute":"Unmute","video.mute":"Mute","video.lead":"From pressing ⌃⌘M to summon the window and reading your selection, to racing endpoints and dictionary cards — see the full workflow in 45 seconds.","hotkeyDemo.h":"Select to translate, right here","hotkeyDemo.lead":"Select any English sentence below and press ⌃⌘M — or click the floating button — to summon a live QuickTranslate window.","hotkeyDemo.hint":"Select any sentence, then press ⌃⌘M","hotkeyDemo.floatBtn":"Translate ⌃⌘M","select.h":"Your selection goes straight into the translation window","select.lead":"Select some English in your browser or editor, press ⌃⌘M, and QuickTranslate reads it into the input box. No app switching, no focus stealing.","select.link":"How the permission works","promise.sub":"The translation appears above your current window. The cursor is already in the input — just keep typing.","features.docLink":"Read the product doc","features.c1t":"Do everything from the keyboard","features.c2t":"Auto-detect Chinese ⇄ English","features.c3t":"Translate as you type","features.c4t":"Resize the panels by dragging","engine.docLink":"Read the architecture doc","engine.f1":"A failing endpoint cools down for 60 seconds and skips the race.","engine.f2":"It retries automatically after cooldown — switching networks or VPN needs no restart.","engine.f3":"If every endpoint is cooling down, all of them are released.","race.in":"Source","race.sub1":"Language detected","race.core":"Race","race.out":"Translation","race.sub2":"First result wins","race.mFree":"No key needed","race.mQuota":"Daily quota","scenarios.h":"Three ways to use the window","scenarios.lead":"One window, different results depending on what you type.","scenarios.tab1":"Look up a word","scenarios.tab2":"Read docs","scenarios.tab3":"Chat casually","scenarios.p2":"Keep terms and code as-is in technical docs. Use std::vector to manage dynamic arrays. becomes “使用 std::vector 管理动态数组。”","scenarios.p3":"Abbreviations like u, thx and brb are expanded to standard spelling first, then translated. thx for the review, brb becomes “感谢您的评论，马上回来”.","scenarios.l1":"Read the decision log","scenarios.l2":"See the test corpus","scenarios.l3":"See the abbreviation list","build.h":"Install & build","build.lead":"Download the DMG and double-click to install, or open the project in Xcode and press ⌘R. The app lives in the menu bar — press ⌃⌘M to summon the window.","build.f1b":"macOS 26 and later","build.f1s":"Uses Liquid Glass and other system APIs","build.f2b":"Xcode 26 and later","build.f2s":"Required to build and run the tests","build.f3b":"Swift 6 strict concurrency","build.f3s":"Network work never blocks the main thread","build.f4b":"131 unit tests","build.f4s":"Racing, circuit breaker, cache, language detection","faq.h":"FAQ","faq.intro":"Permissions, privacy and translation endpoints.","faq.askLink":"Ask on GitHub","faq.q1h":"What permission does reading the selection need?","faq.q2h":"Who receives my text when translating?","faq.q3h":"Is my text recorded?","faq.q4h":"Which directions are supported?","faq.q5h":"Can I plug in DeepL or an official API?","faq.q6h":"Is there an installer?","footer.lead":"MIT license, macOS 26 and later, Xcode 26 and later.","footer.lede":"Instant translation for Mac / Windows.","footer.c1h":"Features","footer.c2h":"Engine","footer.c3h":"Scenarios","footer.c4h":"Build","footer.l1":"Select & translate","footer.l2":"Window details","footer.l3":"One press away","footer.l4":"Multi-endpoint race","footer.l5":"Architecture doc","footer.l6":"Decision log","footer.l7":"Three uses","footer.l8":"Install & build","footer.l9":"FAQ","footer.l10":"Report an issue","mock.dir":"English → Chinese","mock.src":"Source","mock.dst":"Translation","mock.loading":"Translating…","mock.copied":"Copied","mock.ph":"Translation appears after you type","mock.dict":"Dictionary","mock.pos":"noun","keys.k1":"Toggle window","keys.k2":"Close","keys.k3":"Copy translation","keys.k4":"Translate now","menu.badge":"Auto-detect · Chinese ⇄ English","menu.auto":"Auto-detect (Chinese ⇄ English)","menu.toEn":"Translate to English","menu.toZh":"Translate to Chinese","faq.permTitle":"Accessibility","promise.s1":"Press ⌃⌘M to summon","promise.s2":"Your selection is read in","promise.s3":"⌘C copies the translation","a11y.skip":"Skip to content","a11y.skipAlt":""}, html: {"hero.h1":"QuickTranslate:<br>Instant translation for <span style=\"white-space:nowrap\">Mac / Windows</span>","hero.lead":"On English you don't know, press ⌃⌘M on Mac or Ctrl+Alt+M on Windows — the window appears instantly.<br>Your selection is read in automatically while endpoints race — or try it in your browser without installing.","promise.h":"One press, and it's there.","features.h":"Four details of the window. <span class=\"muted\"><span style=\"white-space:nowrap\">Speed, keyboard, direction</span> — the native way.</span>","features.c1p":"⌃⌘M summons, Esc closes, ⌘C copies the translation. <span class=\"only-desk\">⌘↵ translates immediately — the mouse stays put.</span>","features.c2p":"English becomes Chinese, Chinese becomes English. <span class=\"only-desk\">Detection runs locally, no network calls. Pick a direction in the top-left corner of the window.</span>","features.c3p":"Translation starts 250 ms after you stop typing; new input cancels the pending request. <span class=\"only-desk\">Pasted and selected text skip the wait.</span>","features.c4p":"Drag the dividers to resize the source, translation and dictionary panes. <span class=\"only-desk\">Drag the corners to resize the whole window.</span>","engine.h":"Endpoints race,<br>first result wins","engine.lead":"QuickTranslate sends your text to Google, ldfy and MyMemory, staggered. <span class=\"only-desk\">Whichever succeeds first goes on screen; the rest are cancelled.</span>","scenarios.p1":"Type a single word and a dictionary card appears under the translation: pronunciation, meanings grouped by part of speech, and system speech. <span class=\"only-desk\">The card loads after the translation lands, so it never slows translation down.</span>","faq.q1p":"Accessibility permission, enabled in System Settings → Privacy & Security → Accessibility. <span class=\"only-wide\">Once granted, your selection is read in automatically.</span><span class=\"only-desk\">Without it everything still works — type manually as usual.</span>","faq.q2p":"Free endpoints send the text to Google and MyMemory servers. <span class=\"only-desk\">With an ldfy key configured, it also goes to ldfy.</span><span class=\"only-wide\">These endpoints are not official APIs and may change or stop working at any time.</span>","faq.q3p":"No. Selected text only enters the translation flow and is never written to any log. <span class=\"only-desk\">Keys stay on your device and never leave it. No account needed.</span>","faq.q4p":"Auto-detect: English translates to Chinese, everything else to English. <span class=\"only-desk\">You can also pick English or Chinese from the top-left corner of the window.</span>","faq.q5p":"Yes — implement one method of the TranslationProvider protocol. <span class=\"only-wide\">The new service joins the race instantly.</span>","faq.q6p":"Yes. On Mac, download the <a class=\"faq__link\" href=\"https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-arm64.dmg\">DMG</a> and run \"安装.command\"; on Windows, get the installer or portable build from the <a class=\"faq__link\" href=\"https://github.com/d2025440304-ops/Qtrans_Windows/releases/tag/v1.0.1\" target=\"_blank\" rel=\"noopener noreferrer\">Qtrans_Windows v1.0.1 Release</a>. <span class=\"only-desk\">The Mac build is not notarized (right-click to open once); on Windows SmartScreen, choose \"More info → Run anyway\".</span>","footer.h":"Get it for Mac or Windows,<br>run it locally","footer.legal":"&copy; 2026 QuickTranslate &nbsp; <a href=\"https://github.com/d2025440304-ops/Qtrans/blob/main/LICENSE\">MIT License</a>"}, aria: {"nav.aria":"Primary navigation","nav.menuAria":"Menu","trial.exAria":"Trial examples","scenarios.tabsAria":"Three ways to use the window","hero.qtAria":"QuickTranslate window: source \"How does virtual memory work?\", translation \"虚拟内存是如何工作的？\"","xmas.ribbonAria":"Holiday edition announcement","xmas.toggleAria":"Toggle holiday theme and snow","video.aria":"QuickTranslate 45-second product walkthrough video","hotkeyDemo.winAria":"QuickTranslate simulated translation window","hotkeyDemo.closeAria":"Close translation window","select.edAria":"Code editor buffer.h: \"Memory management\" selected on line 3","select.qtAria":"QuickTranslate window: source \"Memory management\", translation \"内存管理\"","promise.hAria":"One press, and it's there.","trial.swap":"Swap translation direction","features.keysAria":"Shortcuts: ⌃⌘M toggles the window, Esc closes, ⌘C copies the translation, ⌘↵ translates immediately","features.menuAria":"Direction menu: Auto-detect (Chinese ⇄ English), Translate to English, Translate to Chinese","features.typeAria":"QuickTranslate window: typing \"What is a race condition?\", translation \"什么是竞争条件？\"","features.dictAria":"QuickTranslate window with three panes — source, translation, dictionary card — separated by draggable dividers","engine.raceAria":"The source text races across staggered endpoints: Google starts immediately, ldfy and MyMemory follow 250 ms apart; the first result becomes the translation.","scenarios.stageAria":"QuickTranslate window in three states: a dictionary card for word lookups, code preserved in docs, abbreviations expanded in chat","scenarios.qt1Aria":"QuickTranslate window: source \"buffer\", translation \"缓冲\", dictionary card shows pronunciation ˈbəfər and noun meanings 缓冲；缓冲器；缓和","scenarios.qt2Aria":"QuickTranslate window: source \"Use std::vector to manage dynamic arrays.\", translation \"使用 std::vector 管理动态数组。\"","scenarios.qt3Aria":"QuickTranslate window: source \"thx for the review, brb\", translation \"感谢您的评论，马上回来\"","build.termAria":"Terminal: clone the repo, enter the directory, open the project, run the tests — all 131 tests pass","faq.permAria":"Accessibility list in System Settings: QuickTranslate is switched on"}, ph: {"trial.ph":"Type English or Chinese…","trial.outPh":"Your translation will appear here"} };
+  const ZH = { text: {"a11y.skip":"跳到主要内容","a11y.skipAlt":" (Skip to content)","nav.trial":"免装试用","nav.features":"功能","nav.engine":"翻译引擎","nav.scenarios":"使用场景","nav.build":"构建","nav.faq":"常见问题","cta.download":"下载 DMG","cta.downloadWin":"下载 Windows","hero.notice":"macOS 26+ · Windows · 中文 ↔ English","hero.privacy":"只有你选中的那一句会发往你选择的翻译服务（Google / MyMemory / ldfy），其余内容不离开你的设备。无需账号，Key 只存本机。","win.cta":"Windows v1.0.1（x64 / ARM64 安装包 + 便携版）","win.note":"快捷键 Ctrl+Alt+M · 未签名版本如遇 SmartScreen 提示，选「更多信息 → 仍要运行」","build.winNote":"Windows v1.0.1（x64 / ARM64 安装包 + 便携版）· 快捷键 Ctrl+Alt+M · 未签名版本如遇 SmartScreen 提示，选「更多信息 → 仍要运行」","xmas.ribbon":"🎄 圣诞快乐！QuickTranslate 限时圣诞特别版上线（12.13 – 12.26）· 免费下载 Mac / Windows 客户端","xmas.badge":"限时圣诞特别版 · 12.13 – 12.26","xmas.snowOn":"圣诞氛围：开","xmas.snowOff":"圣诞氛围：关","xmas.footer":"🎄 祝你圣诞快乐，编译一路绿灯","cta.try":"免装试用","mock.dir":"英文 → 中文","mock.src":"原句","mock.dst":"译文","mock.loading":"翻译中…","mock.copied":"已复制","trial.h":"免装试用","trial.lead":"不用下载安装，在这里直接输入文字即可翻译。自动检测中英方向，停止输入片刻后自动出结果。","trial.inputLabel":"输入要翻译的文字","trial.outLabel":"译文","trial.copy":"复制译文","trial.btn":"翻译","trial.note":"试用走免费在线端点，文字会发往第三方服务器，额度有限，请勿输入敏感内容。下载桌面端（Mac 按 ⌃⌘M、Windows 按 Ctrl+Alt+M）即可本地随时唤起。","trial.dictNote":"说明：音标、释义与朗读词典卡片仅桌面端（Mac / Windows）提供，网页试用仅返回译文。","video.h":"45 秒实机演示","video.unmute":"开启声音","video.mute":"静音","video.lead":"从按下 ⌃⌘M 唤起窗口、自动读取选中文字，到多源竞速出译文与词典卡片——完整工作流一次看完。","hotkeyDemo.h":"选中即译，现在就试","hotkeyDemo.lead":"在下方段落里选中任意一句英文，按 ⌃⌘M 或点击浮出的按钮，实时体验 QuickTranslate 翻译窗口。","hotkeyDemo.hint":"选中任意一句，然后按 ⌃⌘M","hotkeyDemo.floatBtn":"翻译 ⌃⌘M","select.h":"选中的文字直接进入翻译窗口","select.lead":"在浏览器或编辑器里选中一段英文，按 ⌃⌘M，QuickTranslate 读取选中的内容并填进输入框，译文随即出现。不切换应用，不抢焦点。","select.link":"查看权限说明","promise.sub":"译文出现在当前窗口之上，光标已经在输入框里，接着打字就行。","promise.s1":"按 ⌃⌘M 唤起窗口","promise.s2":"选中的文字自动读入","promise.s3":"⌘C 复制译文","features.docLink":"阅读产品文档","features.c1t":"用快捷键完成每一步","keys.k1":"唤起或关闭","keys.k2":"关闭","keys.k3":"复制译文","keys.k4":"立即翻译","features.c2t":"自动检测中英方向","menu.badge":"自动检测 · 中英互译","menu.auto":"自动检测（中英互译）","menu.toEn":"翻译成英文","menu.toZh":"翻译成中文","features.c3t":"边输入边翻译","mock.ph":"输入后自动翻译","features.c4t":"拖动调整面板","mock.dict":"词典卡片","mock.pos":"名词","engine.docLink":"阅读架构文档","race.in":"原文","race.sub1":"语言已检测","race.core":"竞速","race.mFree":"免 Key","race.mQuota":"每日配额","race.out":"译文","race.sub2":"先返回的胜出","engine.f1":"失败的端点冷却 60 秒，期间不再参与竞速。","engine.f2":"冷却期满自动重新试探，切换网络或 VPN 不用重启。","engine.f3":"全部端点都在冷却时放行全部。","scenarios.h":"翻译窗口的三种用法","scenarios.lead":"同一个窗口，根据输入给出不同的结果。","scenarios.tab1":"查单词","scenarios.tab2":"读文档","scenarios.tab3":"聊口语","scenarios.l1":"阅读决策记录","scenarios.p2":"技术文档里的术语和代码保持原样。Use std::vector to manage dynamic arrays. 译为“使用 std::vector 管理动态数组。”","scenarios.l2":"查看测试语料","scenarios.p3":"u、thx、brb 这类缩写先还原成规范拼写，再送去翻译。thx for the review, brb 译为“感谢您的评论，马上回来”。","scenarios.l3":"查看缩写词表","build.h":"安装与构建","build.lead":"下载 DMG 双击安装，或用 Xcode 打开工程按 ⌘R 运行。应用常驻菜单栏，按 ⌃⌘M 唤起窗口。","build.f1b":"macOS 26 及以上","build.f1s":"界面用到 Liquid Glass 等系统 API","build.f2b":"Xcode 26 及以上","build.f2s":"构建和运行测试都需要","build.f3b":"Swift 6 严格并发","build.f3s":"网络请求不占用主线程","build.f4b":"131 个单元测试","build.f4s":"竞速熔断、缓存、语言检测","faq.h":"常见问题","faq.intro":"关于权限、隐私和翻译端点。","faq.askLink":"在 GitHub 提问","faq.permTitle":"辅助功能","faq.q1h":"读取选中文字需要什么权限？","faq.q2h":"翻译时文字会发给谁？","faq.q3h":"我的文字会被记录吗？","faq.q4h":"支持哪些翻译方向？","faq.q5h":"可以换成 DeepL 或官方 API 吗？","faq.q6h":"有安装包吗？","footer.lead":"MIT 许可，macOS 26 及以上，Xcode 26 及以上。","footer.lede":"Mac / Windows 即时翻译工具。","footer.c1h":"功能","footer.l1":"选中即译","footer.l2":"窗口细节","footer.l3":"按一下就出来","footer.c2h":"翻译引擎","footer.l4":"多端点竞速","footer.l5":"架构文档","footer.l6":"决策记录","footer.c3h":"使用场景","footer.l7":"三种用法","footer.c4h":"构建","footer.l8":"安装与构建","footer.l9":"常见问题","footer.l10":"问题反馈"}, html: {"hero.h1":"QuickTranslate：<br>Mac / Windows <span style=\"white-space:nowrap\">即时翻译工具</span>","hero.lead":"看到不认识的英文，Mac 按 ⌃⌘M、Windows 按 Ctrl+Alt+M，翻译窗口立刻出现。<br>选中的文字自动读入，多端点错峰竞速；也可无需安装，在本页直接试用。","promise.h":"按一下，<br>就出来。","features.h":"翻译窗口的四个细节。 <span class=\"muted\"><span style=\"white-space:nowrap\">速度、键盘和方向</span>都按原生习惯来。</span>","features.c1p":"⌃⌘M 唤起，Esc 关闭，⌘C 复制译文。<span class=\"only-desk\">⌘↵ 立即翻译，全程不需要鼠标。</span>","features.c2p":"英文译成中文，中文译成英文。<span class=\"only-desk\">语言检测在本地完成，不发网络请求，也可以在窗口左上角手动固定方向。</span>","features.c3p":"停止输入 250 毫秒后开始翻译，新输入会取消上一次请求。<span class=\"only-desk\">粘贴和选中的文字跳过等待。</span>","features.c4p":"拖动分隔条改变原句、译文和词典卡片的高度，<span class=\"only-desk\">拖四角缩放整个窗口。</span>","engine.h":"多端点错峰竞速，<br>先返回的胜出","engine.lead":"QuickTranslate 把文字发给 Google、ldfy 和 MyMemory，错峰竞速。<span class=\"only-desk\">任何一条先成功，结果立刻上屏，其余请求随即取消。</span>","scenarios.p1":"输入单个单词，译文下方会出现词典卡片：音标、按词性分组的释义，还能用系统语音朗读。<span class=\"only-desk\">卡片在译文上屏之后才加载，不拖慢翻译。</span>","faq.q1p":"需要辅助功能权限，在“系统设置 → 隐私与安全性 → 辅助功能”里打开。<span class=\"only-wide\">打开之后，选中的文字会自动读入。</span><span class=\"only-desk\">不授权也能用，手动输入照常翻译。</span>","faq.q2p":"免费端点会把待翻译的文字发给 Google 和 MyMemory 的服务器。<span class=\"only-desk\">配置 ldfy 的 Key 后还会发给 ldfy。</span><span class=\"only-wide\">这些端点不是官方 API，可能随时变动或失效。</span>","faq.q3p":"不会。选中的文字只进入翻译流程，不写进任何日志。<span class=\"only-desk\">Key 只存本机，不离开你的设备。应用不需要账号。</span>","faq.q4p":"自动检测：英文译成中文，其余语言译成英文。<span class=\"only-desk\">也可以在窗口左上角手动固定为英文或中文。</span>","faq.q5p":"可以。实现 TranslationProvider 协议里的一个方法。<span class=\"only-wide\">新的服务就能加进竞速链。</span>","faq.q6p":"有。Mac 可下载 <a class=\"faq__link\" href=\"https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-arm64.dmg\">DMG</a> 后双击「安装.command」安装；Windows 可前往 <a class=\"faq__link\" href=\"https://github.com/d2025440304-ops/Qtrans_Windows/releases/tag/v1.0.1\" target=\"_blank\" rel=\"noopener noreferrer\">Qtrans_Windows v1.0.1 Release</a> 下载安装包或便携版。<span class=\"only-desk\">Mac 版未经 Apple 公证，手动打开请右键确认一次；Windows 版如遇 SmartScreen 提示，选「更多信息 → 仍要运行」。</span>","footer.h":"下载 Mac / Windows 版，<br>在本地立即使用","footer.legal":"&copy; 2026 QuickTranslate &nbsp; <a href=\"https://github.com/d2025440304-ops/Qtrans/blob/main/LICENSE\">MIT 许可</a>"}, aria: {"nav.aria":"主导航","nav.menuAria":"菜单","trial.exAria":"试用示例","scenarios.tabsAria":"翻译窗口的三种用法","hero.qtAria":"QuickTranslate 翻译窗口：原句 How does virtual memory work?，译文“虚拟内存是如何工作的？”","xmas.ribbonAria":"圣诞特别版公告","xmas.toggleAria":"切换圣诞氛围与飘雪特效","video.aria":"QuickTranslate 45 秒实机演示视频","hotkeyDemo.winAria":"QuickTranslate 模拟翻译窗口","hotkeyDemo.closeAria":"关闭翻译窗口","trial.swap":"交换翻译方向","select.edAria":"代码编辑器 buffer.h：第 3 行的 Memory management 被选中","select.qtAria":"QuickTranslate 翻译窗口：原句 Memory management，译文“内存管理”","promise.hAria":"按一下，就出来。","features.keysAria":"快捷键：⌃⌘M 唤起或关闭，Esc 关闭，⌘C 复制译文，⌘↵ 立即翻译","features.menuAria":"翻译方向菜单：自动检测（中英互译）、翻译成英文、翻译成中文","features.typeAria":"QuickTranslate 翻译窗口：输入 What is a race condition?，译文“什么是竞争条件？”","features.dictAria":"QuickTranslate 翻译窗口的三个区域：原句、译文、词典卡片，之间有可拖动的分隔条","engine.raceAria":"原文经过多端点错峰竞速：Google 立即发起，ldfy 与 MyMemory 依次延迟 250 毫秒，先返回的结果成为译文。","scenarios.stageAria":"QuickTranslate 翻译窗口的三种状态：查单词时显示词典卡片，读文档时保留代码，聊口语时先还原缩写","scenarios.qt1Aria":"QuickTranslate 翻译窗口：原句 buffer，译文“缓冲”，词典卡片显示音标 ˈbəfər 和名词释义“缓冲；缓冲器；缓和”","scenarios.qt2Aria":"QuickTranslate 翻译窗口：原句 Use std::vector to manage dynamic arrays.，译文“使用 std::vector 管理动态数组。”","scenarios.qt3Aria":"QuickTranslate 翻译窗口：原句 thx for the review, brb，译文“感谢您的评论，马上回来”","build.termAria":"终端：克隆仓库，进入目录，打开工程，运行测试，131 个测试全部通过","faq.permAria":"系统设置的辅助功能列表：QuickTranslate 的开关已打开"}, ph: {"trial.ph":"输入英文或中文…","trial.outPh":"译文会出现在这里"} };
+  const EN = { text: {"nav.trial":"Try in browser","nav.features":"Features","nav.engine":"Engine","nav.scenarios":"Scenarios","nav.build":"Build","nav.faq":"FAQ","cta.download":"Download DMG","cta.downloadWin":"Download Windows","cta.try":"Try in browser","hero.notice":"macOS 26+ · Windows · 中文 ↔ English","hero.privacy":"Only the sentence you select is sent to the translation provider you choose (Google / MyMemory / ldfy). Nothing else leaves your device. No account; keys stay on your device.","win.cta":"Windows v1.0.1 (x64 / ARM64 Installer + Portable)","win.note":"Hotkey Ctrl+Alt+M · Unsigned build: if SmartScreen prompts, choose \"More info → Run anyway\"","build.winNote":"Windows v1.0.1 (x64 / ARM64 Installer + Portable) · Hotkey Ctrl+Alt+M · Unsigned build: if SmartScreen prompts, choose \"More info → Run anyway\"","xmas.ribbon":"🎄 Merry Christmas! QuickTranslate Christmas Edition (Dec 13–26) · Free Mac & Windows App","xmas.badge":"Christmas Edition · Dec 13–26","xmas.snowOn":"Holiday: On","xmas.snowOff":"Holiday: Off","xmas.footer":"🎄 Happy Holidays & Green Builds","trial.h":"Try in browser","trial.lead":"Type text here to translate right in your browser — no install needed. Direction is detected automatically and translation starts as you pause.","trial.inputLabel":"Text to translate","trial.outLabel":"Translation","trial.btn":"Translate","trial.copy":"Copy translation","trial.note":"The trial uses free public endpoints: your text is sent to third-party servers with limited daily quota, so please do not enter sensitive content. Download the desktop app (⌃⌘M on Mac, Ctrl+Alt+M on Windows) to run locally anytime.","trial.dictNote":"Note: The dictionary card (pronunciation, definitions, and speech) is available in the Mac / Windows desktop apps only; the web trial returns translations only.","video.h":"45-second walkthrough","video.unmute":"Unmute","video.mute":"Mute","video.lead":"From pressing ⌃⌘M to summon the window and reading your selection, to racing endpoints and dictionary cards — see the full workflow in 45 seconds.","hotkeyDemo.h":"Select to translate, right here","hotkeyDemo.lead":"Select any English sentence below and press ⌃⌘M — or click the floating button — to summon a live QuickTranslate window.","hotkeyDemo.hint":"Select any sentence, then press ⌃⌘M","hotkeyDemo.floatBtn":"Translate ⌃⌘M","select.h":"Your selection goes straight into the translation window","select.lead":"Select some English in your browser or editor, press ⌃⌘M, and QuickTranslate reads it into the input box. No app switching, no focus stealing.","select.link":"How the permission works","promise.sub":"The translation appears above your current window. The cursor is already in the input — just keep typing.","features.docLink":"Read the product doc","features.c1t":"Do everything from the keyboard","features.c2t":"Auto-detect Chinese ⇄ English","features.c3t":"Translate as you type","features.c4t":"Resize the panels by dragging","engine.docLink":"Read the architecture doc","engine.f1":"A failing endpoint cools down for 60 seconds and skips the race.","engine.f2":"It retries automatically after cooldown — switching networks or VPN needs no restart.","engine.f3":"If every endpoint is cooling down, all of them are released.","race.in":"Source","race.sub1":"Language detected","race.core":"Race","race.out":"Translation","race.sub2":"First result wins","race.mFree":"No key needed","race.mQuota":"Daily quota","scenarios.h":"Three ways to use the window","scenarios.lead":"One window, different results depending on what you type.","scenarios.tab1":"Look up a word","scenarios.tab2":"Read docs","scenarios.tab3":"Chat casually","scenarios.p2":"Keep terms and code as-is in technical docs. Use std::vector to manage dynamic arrays. becomes “使用 std::vector 管理动态数组。”","scenarios.p3":"Abbreviations like u, thx and brb are expanded to standard spelling first, then translated. thx for the review, brb becomes “感谢您的评论，马上回来”.","scenarios.l1":"Read the decision log","scenarios.l2":"See the test corpus","scenarios.l3":"See the abbreviation list","build.h":"Install & build","build.lead":"Download the DMG and double-click to install, or open the project in Xcode and press ⌘R. The app lives in the menu bar — press ⌃⌘M to summon the window.","build.f1b":"macOS 26 and later","build.f1s":"Uses Liquid Glass and other system APIs","build.f2b":"Xcode 26 and later","build.f2s":"Required to build and run the tests","build.f3b":"Swift 6 strict concurrency","build.f3s":"Network work never blocks the main thread","build.f4b":"131 unit tests","build.f4s":"Racing, circuit breaker, cache, language detection","faq.h":"FAQ","faq.intro":"Permissions, privacy and translation endpoints.","faq.askLink":"Ask on GitHub","faq.q1h":"What permission does reading the selection need?","faq.q2h":"Who receives my text when translating?","faq.q3h":"Is my text recorded?","faq.q4h":"Which directions are supported?","faq.q5h":"Can I plug in DeepL or an official API?","faq.q6h":"Is there an installer?","footer.lead":"MIT license, macOS 26 and later, Xcode 26 and later.","footer.lede":"Instant translation for Mac / Windows.","footer.c1h":"Features","footer.c2h":"Engine","footer.c3h":"Scenarios","footer.c4h":"Build","footer.l1":"Select & translate","footer.l2":"Window details","footer.l3":"One press away","footer.l4":"Multi-endpoint race","footer.l5":"Architecture doc","footer.l6":"Decision log","footer.l7":"Three uses","footer.l8":"Install & build","footer.l9":"FAQ","footer.l10":"Report an issue","mock.dir":"English → Chinese","mock.src":"Source","mock.dst":"Translation","mock.loading":"Translating…","mock.copied":"Copied","mock.ph":"Translation appears after you type","mock.dict":"Dictionary","mock.pos":"noun","keys.k1":"Toggle window","keys.k2":"Close","keys.k3":"Copy translation","keys.k4":"Translate now","menu.badge":"Auto-detect · Chinese ⇄ English","menu.auto":"Auto-detect (Chinese ⇄ English)","menu.toEn":"Translate to English","menu.toZh":"Translate to Chinese","faq.permTitle":"Accessibility","promise.s1":"Press ⌃⌘M to summon","promise.s2":"Your selection is read in","promise.s3":"⌘C copies the translation","a11y.skip":"Skip to content","a11y.skipAlt":""}, html: {"hero.h1":"QuickTranslate:<br>Instant translation for <span style=\"white-space:nowrap\">Mac / Windows</span>","hero.lead":"On English you don't know, press ⌃⌘M on Mac or Ctrl+Alt+M on Windows — the window appears instantly.<br>Your selection is read in automatically while endpoints race — or try it in your browser without installing.","promise.h":"One press, and it's there.","features.h":"Four details of the window. <span class=\"muted\"><span style=\"white-space:nowrap\">Speed, keyboard, direction</span> — the native way.</span>","features.c1p":"⌃⌘M summons, Esc closes, ⌘C copies the translation. <span class=\"only-desk\">⌘↵ translates immediately — the mouse stays put.</span>","features.c2p":"English becomes Chinese, Chinese becomes English. <span class=\"only-desk\">Detection runs locally, no network calls. Pick a direction in the top-left corner of the window.</span>","features.c3p":"Translation starts 250 ms after you stop typing; new input cancels the pending request. <span class=\"only-desk\">Pasted and selected text skip the wait.</span>","features.c4p":"Drag the dividers to resize the source, translation and dictionary panes. <span class=\"only-desk\">Drag the corners to resize the whole window.</span>","engine.h":"Endpoints race,<br>first result wins","engine.lead":"QuickTranslate sends your text to Google, ldfy and MyMemory, staggered. <span class=\"only-desk\">Whichever succeeds first goes on screen; the rest are cancelled.</span>","scenarios.p1":"Type a single word and a dictionary card appears under the translation: pronunciation, meanings grouped by part of speech, and system speech. <span class=\"only-desk\">The card loads after the translation lands, so it never slows translation down.</span>","faq.q1p":"Accessibility permission, enabled in System Settings → Privacy & Security → Accessibility. <span class=\"only-wide\">Once granted, your selection is read in automatically.</span><span class=\"only-desk\">Without it everything still works — type manually as usual.</span>","faq.q2p":"Free endpoints send the text to Google and MyMemory servers. <span class=\"only-desk\">With an ldfy key configured, it also goes to ldfy.</span><span class=\"only-wide\">These endpoints are not official APIs and may change or stop working at any time.</span>","faq.q3p":"No. Selected text only enters the translation flow and is never written to any log. <span class=\"only-desk\">Keys stay on your device and never leave it. No account needed.</span>","faq.q4p":"Auto-detect: English translates to Chinese, everything else to English. <span class=\"only-desk\">You can also pick English or Chinese from the top-left corner of the window.</span>","faq.q5p":"Yes — implement one method of the TranslationProvider protocol. <span class=\"only-wide\">The new service joins the race instantly.</span>","faq.q6p":"Yes. On Mac, download the <a class=\"faq__link\" href=\"https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-arm64.dmg\">DMG</a> and run \"安装.command\"; on Windows, get the installer or portable build from the <a class=\"faq__link\" href=\"https://github.com/d2025440304-ops/Qtrans_Windows/releases/tag/v1.0.1\" target=\"_blank\" rel=\"noopener noreferrer\">Qtrans_Windows v1.0.1 Release</a>. <span class=\"only-desk\">The Mac build is not notarized (right-click to open once); on Windows SmartScreen, choose \"More info → Run anyway\".</span>","footer.h":"Get it for Mac or Windows,<br>run it locally","footer.legal":"&copy; 2026 QuickTranslate &nbsp; <a href=\"https://github.com/d2025440304-ops/Qtrans/blob/main/LICENSE\">MIT License</a>"}, aria: {"nav.aria":"Primary navigation","nav.menuAria":"Menu","trial.exAria":"Trial examples","scenarios.tabsAria":"Three ways to use the window","hero.qtAria":"QuickTranslate window: source \"How does virtual memory work?\", translation \"虚拟内存是如何工作的？\"","xmas.ribbonAria":"Holiday edition announcement","xmas.toggleAria":"Toggle holiday theme and snow","video.aria":"QuickTranslate 45-second product walkthrough video","hotkeyDemo.winAria":"QuickTranslate simulated translation window","hotkeyDemo.closeAria":"Close translation window","select.edAria":"Code editor buffer.h: \"Memory management\" selected on line 3","select.qtAria":"QuickTranslate window: source \"Memory management\", translation \"内存管理\"","promise.hAria":"One press, and it's there.","trial.swap":"Swap translation direction","features.keysAria":"Shortcuts: ⌃⌘M toggles the window, Esc closes, ⌘C copies the translation, ⌘↵ translates immediately","features.menuAria":"Direction menu: Auto-detect (Chinese ⇄ English), Translate to English, Translate to Chinese","features.typeAria":"QuickTranslate window: typing \"What is a race condition?\", translation \"什么是竞争条件？\"","features.dictAria":"QuickTranslate window with three panes — source, translation, dictionary card — separated by draggable dividers","engine.raceAria":"The source text races across staggered endpoints: Google starts immediately, ldfy and MyMemory follow 250 ms apart; the first result becomes the translation.","scenarios.stageAria":"QuickTranslate window in three states: a dictionary card for word lookups, code preserved in docs, abbreviations expanded in chat","scenarios.qt1Aria":"QuickTranslate window: source \"buffer\", translation \"缓冲\", dictionary card shows pronunciation ˈbəfər and noun meanings 缓冲；缓冲器；缓和","scenarios.qt2Aria":"QuickTranslate window: source \"Use std::vector to manage dynamic arrays.\", translation \"使用 std::vector 管理动态数组。\"","scenarios.qt3Aria":"QuickTranslate window: source \"thx for the review, brb\", translation \"感谢您的评论，马上回来\"","build.termAria":"Terminal: clone the repo, enter the directory, open the project, run the tests — all 131 tests pass","faq.permAria":"Accessibility list in System Settings: QuickTranslate is switched on"}, ph: {"trial.ph":"Type English or Chinese…","trial.outPh":"Your translation will appear here"} };
   const TITLE = { zh: 'QuickTranslate：Mac / Windows 即时翻译工具', en: 'QuickTranslate: Instant Translation for Mac / Windows' };
   const DESC = {
     zh: 'Mac 按 ⌃⌘M、Windows 按 Ctrl+Alt+M，翻译窗口立刻出现。选中的文字自动读入，多个端点错峰竞速，先返回的结果上屏。',
@@ -1532,28 +1541,47 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       return true;
     };
 
+    const parseResetInfo = (text) => {
+      if (typeof text !== 'string') return null;
+      const m = text.match(/NEXT AVAILABLE IN\s+(\d+)\s+HOUR(?:S)?\s+(\d+)\s+MINUTE/i);
+      if (!m) return null;
+      return { hours: Number(m[1]), minutes: Number(m[2]) };
+    };
+
+    const makeQuotaErr = (details) => {
+      const err = new Error('quota');
+      err.isQuota = true;
+      err.resetInfo = parseResetInfo(details);
+      return err;
+    };
+
     const fetchMyMemory = async (origSrc, sendSrc, pr, signal) => {
       const url = 'https://api.mymemory.translated.net/get?langpair=' + encodeURIComponent(pr[0] + '|' + pr[1]) + '&q=' + encodeURIComponent(sendSrc);
       const r = await fetch(url, { signal });
+      if (r.status === 429) throw makeQuotaErr('');
       if (!r.ok) throw new Error('http ' + r.status);
       const j = await r.json();
-      if (!j || j.quotaFinished === true) throw new Error('quota');
-      const details = typeof j.responseDetails === 'string' ? j.responseDetails : '';
-      if (details && ERR_RE.test(details)) throw new Error('quota');
+      const details = typeof (j && j.responseDetails) === 'string' ? j.responseDetails : '';
+      const rawText = j && j.responseData && typeof j.responseData.translatedText === 'string' ? j.responseData.translatedText : '';
+      if (!j || j.quotaFinished === true) throw makeQuotaErr(details || rawText);
+      if (details && ERR_RE.test(details)) throw makeQuotaErr(details);
       const st = j.responseStatus !== undefined && j.responseStatus !== null ? String(j.responseStatus) : '';
+      if (st === '429') throw makeQuotaErr(details || rawText);
       if (st && st !== '200') throw new Error('status ' + st);
-      const t = j.responseData ? j.responseData.translatedText : '';
-      if (!valid(origSrc, sendSrc, t)) throw new Error('invalid');
-      return t.trim();
+      if (rawText && ERR_RE.test(rawText)) throw makeQuotaErr(rawText);
+      if (!valid(origSrc, sendSrc, rawText)) throw new Error('invalid');
+      return rawText.trim();
     };
 
     const fetchGoogleGtx = async (origSrc, sendSrc, pr, signal) => {
       const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + encodeURIComponent(pr[0]) + '&tl=' + encodeURIComponent(pr[1]) + '&dt=t&q=' + encodeURIComponent(sendSrc);
       const r = await fetch(url, { signal });
+      if (r.status === 429) throw makeQuotaErr('');
       if (!r.ok) throw new Error('http ' + r.status);
       const j = await r.json();
       const segs = Array.isArray(j) && Array.isArray(j[0]) ? j[0] : [];
       const t = segs.map((s) => (Array.isArray(s) && typeof s[0] === 'string' ? s[0] : '')).join('');
+      if (t && ERR_RE.test(t)) throw makeQuotaErr(t);
       if (!valid(origSrc, sendSrc, t)) throw new Error('invalid');
       return t.trim();
     };
@@ -1561,12 +1589,14 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
     const fetchGoogleClients5 = async (origSrc, sendSrc, pr, signal) => {
       const url = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=' + encodeURIComponent(pr[0]) + '&tl=' + encodeURIComponent(pr[1]) + '&q=' + encodeURIComponent(sendSrc);
       const r = await fetch(url, { signal });
+      if (r.status === 429) throw makeQuotaErr('');
       if (!r.ok) throw new Error('http ' + r.status);
       const j = await r.json();
       let t = '';
       if (Array.isArray(j)) {
         t = j.map((item) => (typeof item === 'string' ? item : (Array.isArray(item) && typeof item[0] === 'string' ? item[0] : ''))).join('');
       }
+      if (t && ERR_RE.test(t)) throw makeQuotaErr(t);
       if (!valid(origSrc, sendSrc, t)) throw new Error('invalid');
       return t.trim();
     };
@@ -1576,10 +1606,12 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       const to = pr[1] === 'zh-CN' ? 'zh' : pr[1];
       const url = base + '/api/translate?engine=yandex&from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) + '&text=' + encodeURIComponent(sendSrc);
       const r = await fetch(url, { signal });
+      if (r.status === 429) throw makeQuotaErr('');
       if (!r.ok) throw new Error('http ' + r.status);
       const j = await r.json();
-      if (j && j.error) throw new Error('invalid');
+      if (j && j.error) throw ERR_RE.test(String(j.error)) ? makeQuotaErr(String(j.error)) : new Error('invalid');
       const t = j && typeof j['translated-text'] === 'string' ? j['translated-text'] : '';
+      if (t && ERR_RE.test(t)) throw makeQuotaErr(t);
       if (!valid(origSrc, sendSrc, t)) throw new Error('invalid');
       return t.trim();
     };
@@ -1647,6 +1679,8 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       if (outerSignal && outerSignal.aborted) throw new DOMException('Aborted', 'AbortError');
 
       let hadTimeout = false;
+      let hadQuota = false;
+      let resetInfo = null;
       try {
         const res = await runEndpoint(fetchMyMemory, src, sendText, pr, outerSignal);
         if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
@@ -1654,6 +1688,7 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
         return res;
       } catch (e) {
         if (outerSignal && outerSignal.aborted) throw new DOMException('Aborted', 'AbortError');
+        if (e && e.isQuota) { hadQuota = true; if (e.resetInfo) resetInfo = e.resetInfo; }
         if (e && e.epTimedOut) {
           hadTimeout = true;
           if (opts && typeof opts.onRetry === 'function') opts.onRetry('timeout');
@@ -1667,6 +1702,7 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       try {
         const res = await Promise.any(FALLBACKS.map((fn) =>
           runEndpoint(fn, src, sendText, pr, raceCtrl.signal).catch((e) => {
+            if (e && e.isQuota) { hadQuota = true; if (e.resetInfo && !resetInfo) resetInfo = e.resetInfo; }
             if (e && e.epTimedOut) hadTimeout = true;
             throw e;
           })
@@ -1679,6 +1715,8 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
         if (outerSignal && outerSignal.aborted) throw new DOMException('Aborted', 'AbortError');
         const err = new Error('all_failed');
         err.timedOut = hadTimeout;
+        err.quota = hadQuota;
+        err.resetInfo = resetInfo;
         throw err;
       } finally {
         raceCtrl.abort();
@@ -1724,9 +1762,38 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
   const inp = $('trialInput'), out = $('trialOut'), btn = $('trialBtn'), swap = $('trialSwap');
   const copyBtn = $('trialCopy'), dirEl = $('trialDir'), statusEl = $('trialStatus'), countEl = $('trialCount');
   if (inp && out) {
+    const MAC_URL = 'https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-arm64.dmg';
+    const WIN_URL = 'https://github.com/d2025440304-ops/Qtrans_Windows/releases/tag/v1.0.1';
+    const dlLinks = (l) => l === 'en'
+      ? `<a href="${MAC_URL}">Mac</a> · <a href="${WIN_URL}" target="_blank" rel="noopener noreferrer">Windows</a>`
+      : `<a href="${MAC_URL}">Mac 版</a> · <a href="${WIN_URL}" target="_blank" rel="noopener noreferrer">Windows 版</a>`;
+    const formatReset = (info, l) => {
+      if (info && Number.isFinite(info.hours) && Number.isFinite(info.minutes)) {
+        return l === 'en' ? `in about ${info.hours}h ${info.minutes}m` : `约 ${info.hours} 小时 ${info.minutes} 分钟后`;
+      }
+      return l === 'en' ? 'tomorrow (UTC 00:00)' : '明天（UTC 00:00 / 北京时间 08:00）';
+    };
+    const PRESETS = {
+      'en-zh': {
+        'How does virtual memory work?': '虚拟内存是如何工作的？',
+        'thx for the review, brb': '感谢您的评论，马上回来',
+        'Warmest wishes for a peaceful holiday season.': '致以最温暖的祝福，愿你度过一个宁静的假期。'
+      },
+      'zh-en': {
+        '内存管理是怎么工作的？': 'How does memory management work?',
+        '虚拟内存是如何工作的？': 'How does virtual memory work?',
+        '感谢您的评论，马上回来': 'Thanks for the review, be right back',
+        '致以最温暖的祝福，愿你度过一个宁静的假期。': 'Warmest wishes for a peaceful holiday season.'
+      }
+    };
+    const getPreset = (text, pr) => {
+      const k = (pr[0] === 'en' && pr[1].startsWith('zh')) ? 'en-zh' : (pr[0].startsWith('zh') && pr[1] === 'en' ? 'zh-en' : null);
+      if (k && Object.prototype.hasOwnProperty.call(PRESETS[k], text)) return PRESETS[k][text];
+      return null;
+    };
     const MSG = {
-      zh: { busy: '翻译中…', timeoutRetry: '请求超时，正在自动切换备用端点重试…', fail: '请求失败：可能已达免费额度，稍后再试，或下载桌面端本地使用。', timeout: '等待超时：免费端点响应太慢，稍后再试，或下载桌面端本地使用。', copied: '已复制', copyFail: '复制失败，请手动选中译文复制。', autoZhEn: '自动检测：中文 → 英文', autoEnZh: '自动检测：英文 → 中文', autoToEn: '自动检测 → 英文', autoToZh: '自动检测 → 中文', autoIdle: '自动检测（中英互译）', enZh: '英文 → 中文', zhEn: '中文 → 英文', empty: '先输入一点文字再翻译。', noTranslatable: '没有可翻译的文本，已原样保留。' },
-      en: { busy: 'Translating…', timeoutRetry: 'Request timed out — retrying with fallback endpoint…', fail: 'Request failed: the free quota may be exhausted — try again later, or download the desktop app.', timeout: 'Timed out: the free endpoint is too slow — try again later, or download the desktop app.', copied: 'Copied', copyFail: 'Copy failed — select the translation manually.', autoZhEn: 'Auto-detected: Chinese → English', autoEnZh: 'Auto-detected: English → Chinese', autoToEn: 'Auto-detect → English', autoToZh: 'Auto-detect → Chinese', autoIdle: 'Auto-detect (Chinese ⇄ English)', enZh: 'English → Chinese', zhEn: 'Chinese → English', empty: 'Type something first.', noTranslatable: 'No translatable text — kept as-is.' }
+      zh: { busy: '翻译中…', timeoutRetry: '请求超时，正在自动切换备用端点重试…', preset: '内置示例 · 不消耗免费额度', fail: '翻译服务暂时不可用，请稍后重试，或下载桌面端本地使用：', timeout: '等待超时：免费端点响应太慢，请稍后再试，或下载桌面端本地使用：', copied: '已复制', copyFail: '复制失败，请手动选中译文复制。', autoZhEn: '自动检测：中文 → 英文', autoEnZh: '自动检测：英文 → 中文', autoToEn: '自动检测 → 英文', autoToZh: '自动检测 → 中文', autoIdle: '自动检测（中英互译）', enZh: '英文 → 中文', zhEn: '中文 → 英文', empty: '先输入一点文字再翻译。', noTranslatable: '没有可翻译的文本，已原样保留。' },
+      en: { busy: 'Translating…', timeoutRetry: 'Request timed out — retrying with fallback endpoint…', preset: 'Built-in example · no quota used', fail: 'Translation endpoints are temporarily unavailable — try again later, or download the desktop app: ', timeout: 'Timed out: the free endpoint is too slow — try again later, or download the desktop app: ', copied: 'Copied', copyFail: 'Copy failed — select the translation manually.', autoZhEn: 'Auto-detected: Chinese → English', autoEnZh: 'Auto-detected: English → Chinese', autoToEn: 'Auto-detect → English', autoToZh: 'Auto-detect → Chinese', autoIdle: 'Auto-detect (Chinese ⇄ English)', enZh: 'English → Chinese', zhEn: 'Chinese → English', empty: 'Type something first.', noTranslatable: 'No translatable text — kept as-is.' }
     };
     const hasCjk = (t) => /[\u3400-\u9fff\uf900-\ufaff]/.test(t);
     const hasKanaOrHangul = (t) => /[\u3040-\u30ff\uac00-\ud7af]/.test(t);
@@ -1750,7 +1817,7 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       if (enHits > 0 || (tokens.length > 0 && tokens.length <= 2 && nonEnHits === 0)) return { sl: 'en', tl: 'zh-CN', kind: 'en' };
       return { sl: 'auto', tl: 'en', kind: 'auto-en' };
     }
-    let mode = 'auto', ctrl = null, timer = null, statusKey = null;
+    let mode = 'auto', ctrl = null, timer = null, statusKey = null, statusReset = null;
     const pair = (text) => {
       if (mode === 'en-zh') return ['en', 'zh-CN'];
       if (mode === 'zh-en') return ['zh-CN', 'en'];
@@ -1759,12 +1826,29 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
     };
     const formatCount = (n) => lang() === 'en' ? `${n} chars` : `${n} 字`;
     const refreshCount = () => { countEl.textContent = formatCount(inp.value.length); };
-    const setStatus = (key) => {
+    const setStatus = (key, resetInfo) => {
       statusKey = key;
-      statusEl.textContent = key ? MSG[lang()][key] : '';
+      statusReset = resetInfo || null;
+      statusEl.classList.toggle('is-busy', key === 'busy' || key === 'timeoutRetry');
+      statusEl.classList.toggle('is-quota', key === 'quota');
+      if (!key) { statusEl.textContent = ''; return; }
+      const l = lang();
+      if (key === 'busy' || key === 'timeoutRetry') {
+        statusEl.innerHTML = `<i class="trial__spin" aria-hidden="true"></i><span>${MSG[l][key]}</span>`;
+      } else if (key === 'quota') {
+        const resetText = formatReset(statusReset, l);
+        statusEl.innerHTML = l === 'en'
+          ? `Daily free quota reached (0 remaining today). Resets ${resetText}. Try the built-in examples above, or download the desktop app for unlimited use: ${dlLinks(l)}`
+          : `今日免费试用额度已用完（剩余 0 次），${resetText}重置。可继续点上方内置示例，或下载桌面端不限量：${dlLinks(l)}`;
+      } else if (key === 'fail' || key === 'timeout') {
+        statusEl.innerHTML = `<span>${MSG[l][key]}</span>${dlLinks(l)}`;
+      } else {
+        statusEl.textContent = MSG[l][key];
+      }
     };
     const setLoading = (on) => {
       out.classList.toggle('is-loading', on);
+      btn.textContent = on ? MSG[lang()].busy : (lang() === 'en' ? EN : ZH).text['trial.btn'];
       if (on) {
         out.setAttribute('aria-busy', 'true');
         if (!out.value) out.placeholder = MSG[lang()].busy;
@@ -1804,10 +1888,19 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
         setStatus('noTranslatable');
         return;
       }
+      const pr = pair(text);
+      const presetHit = getPreset(text, pr);
+      if (presetHit !== null) {
+        if (ctrl) { ctrl.abort(); ctrl = null; }
+        btn.disabled = false;
+        setLoading(false);
+        out.value = presetHit;
+        setStatus('preset');
+        return;
+      }
       if (ctrl) ctrl.abort();
       const mine = new AbortController(); ctrl = mine;
       setStatus('busy'); setLoading(true); btn.disabled = true;
-      const pr = pair(text);
       try {
         const t = await translate(text, pr, mine.signal, {
           onRetry: (reason) => {
@@ -1817,7 +1910,11 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
         if (ctrl === mine) { out.value = t; setStatus(null); }
       } catch (e) {
         /* 被新输入取代的旧请求静默；全部端点失败且仍是当前 ctrl 才报错 */
-        if (ctrl === mine) { out.value = ''; setStatus((e && e.timedOut) ? 'timeout' : 'fail'); }
+        if (ctrl === mine) {
+          out.value = '';
+          if (e && e.quota) setStatus('quota', e.resetInfo);
+          else setStatus((e && e.timedOut) ? 'timeout' : 'fail');
+        }
       } finally {
         if (ctrl === mine) { btn.disabled = false; setLoading(false); ctrl = null; }
       }
@@ -1865,8 +1962,9 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
     window.__qtOnLang = () => {
       refreshCount();
       refreshDir();
-      if (statusKey) statusEl.textContent = MSG[lang()][statusKey];
+      if (statusKey) setStatus(statusKey, statusReset);
       if (ctrl && !out.value) out.placeholder = MSG[lang()].busy;
+      if (ctrl) btn.textContent = MSG[lang()].busy;
     };
     refreshCount();
     refreshDir();
@@ -1889,12 +1987,14 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
   const MAX_LEN = 500;
   const MSG = {
     zh: {
-      fail: '请求失败：可能已达免费额度，稍后再试，或下载桌面端本地使用。',
+      fail: '翻译服务暂时不可用，请稍后再试，或下载桌面端本地使用。',
+      quota: '今日免费试用额度已用完，明天（UTC 00:00）重置；请下载桌面端（Mac / Windows）不限量使用。',
       timeout: '等待超时：免费端点响应太慢，稍后再试，或下载桌面端本地使用。',
       truncated: '选中内容超过 500 字，已截断为前 500 字。'
     },
     en: {
-      fail: 'Request failed: the free quota may be exhausted — try again later, or download the desktop app.',
+      fail: 'Translation endpoints are temporarily unavailable — try again later, or download the desktop app.',
+      quota: 'Daily free quota reached (0 remaining today). Resets tomorrow (UTC 00:00). Download the Mac or Windows app for unlimited use.',
       timeout: 'Timed out: the free endpoint is too slow — try again later, or download the desktop app.',
       truncated: 'Selection exceeded 500 characters and was truncated to the first 500 characters.'
     }
@@ -2021,7 +2121,7 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
       }
     } catch (e) {
       if (ctrl === mine) {
-        errKind = (e && e.timedOut) ? 'timeout' : 'fail';
+        errKind = (e && e.quota) ? 'quota' : ((e && e.timedOut) ? 'timeout' : 'fail');
         loadEl.hidden = true;
         textEl.classList.remove('is-off');
         textEl.classList.add('is-err');
