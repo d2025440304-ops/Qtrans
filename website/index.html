@@ -572,6 +572,7 @@ html, body { overflow-x: hidden; }
 .hk-popup__close:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
 .hk-popup__src, .hk-popup__out { max-height: 160px; overflow-y: auto; word-break: break-word; }
 .hk-popup__text.is-err { color: #b42318; font-size: 14.5px; line-height: 1.55; }
+.hk-popup__text a { color: var(--p-accent); text-decoration: underline; text-underline-offset: 2px; font-weight: 500; }
 .hk-popup__warn { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #9a5b13; }
 @media (max-width: 639px) {
   .hk-demo__bar { padding: 10px var(--s-4); font-size: 13px; }
@@ -1985,17 +1986,26 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
   if (!para || !floatBtn || !popup || !closeBtn || !srcEl || !loadEl || !textEl || !warnEl) return;
 
   const MAX_LEN = 500;
+  const MAC_URL = 'https://github.com/d2025440304-ops/Qtrans/releases/latest/download/QuickTranslate-arm64.dmg';
+  const WIN_URL = 'https://github.com/d2025440304-ops/Qtrans_Windows/releases/tag/v1.0.1';
+  const dlLinks = (l) => l === 'en'
+    ? `<a href="${MAC_URL}">Mac</a> · <a href="${WIN_URL}" target="_blank" rel="noopener noreferrer">Windows</a>`
+    : `<a href="${MAC_URL}">Mac 版</a> · <a href="${WIN_URL}" target="_blank" rel="noopener noreferrer">Windows 版</a>`;
+  const formatReset = (info, l) => {
+    if (info && Number.isFinite(info.hours) && Number.isFinite(info.minutes)) {
+      return l === 'en' ? `in about ${info.hours}h ${info.minutes}m` : `约 ${info.hours} 小时 ${info.minutes} 分钟后`;
+    }
+    return l === 'en' ? 'tomorrow (UTC 00:00)' : '明天（UTC 00:00 / 北京时间 08:00）';
+  };
   const MSG = {
     zh: {
-      fail: '翻译服务暂时不可用，请稍后再试，或下载桌面端本地使用。',
-      quota: '今日免费试用额度已用完，明天（UTC 00:00）重置；请下载桌面端（Mac / Windows）不限量使用。',
-      timeout: '等待超时：免费端点响应太慢，稍后再试，或下载桌面端本地使用。',
+      fail: '翻译服务暂时不可用，请稍后再试，或下载桌面端本地使用：',
+      timeout: '等待超时：免费端点响应太慢，稍后再试，或下载桌面端本地使用：',
       truncated: '选中内容超过 500 字，已截断为前 500 字。'
     },
     en: {
-      fail: 'Translation endpoints are temporarily unavailable — try again later, or download the desktop app.',
-      quota: 'Daily free quota reached (0 remaining today). Resets tomorrow (UTC 00:00). Download the Mac or Windows app for unlimited use.',
-      timeout: 'Timed out: the free endpoint is too slow — try again later, or download the desktop app.',
+      fail: 'Translation endpoints are temporarily unavailable — try again later, or download the desktop app: ',
+      timeout: 'Timed out: the free endpoint is too slow — try again later, or download the desktop app: ',
       truncated: 'Selection exceeded 500 characters and was truncated to the first 500 characters.'
     }
   };
@@ -2005,6 +2015,7 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
   let ctrl = null;
   let lastSel = null;
   let errKind = null;
+  let errReset = null;
   let isTruncated = false;
 
   function getDemoSelection() {
@@ -2068,17 +2079,31 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
     popup.style.top = top + 'px';
   }
 
+  function renderPopupError() {
+    if (!errKind) return;
+    const l = lang();
+    if (errKind === 'quota') {
+      const resetText = formatReset(errReset, l);
+      textEl.innerHTML = l === 'en'
+        ? `Daily free quota reached (0 remaining today). Resets ${resetText}. Download the desktop app for unlimited use: ${dlLinks(l)}`
+        : `今日免费试用额度已用完（剩余 0 次），${resetText}重置。请下载桌面端不限量使用：${dlLinks(l)}`;
+    } else {
+      textEl.innerHTML = `<span>${MSG[l][errKind]}</span>${dlLinks(l)}`;
+    }
+  }
+
   function closePopup() {
     if (ctrl) { ctrl.abort(); ctrl = null; }
     popup.hidden = true;
     errKind = null;
+    errReset = null;
     isTruncated = false;
   }
 
   function refreshDynamicCopy() {
     const m = MSG[lang()];
     if (errKind) {
-      textEl.textContent = m[errKind];
+      renderPopupError();
     }
     if (isTruncated) {
       warnEl.textContent = m.truncated;
@@ -2122,10 +2147,11 @@ if (matchMedia("(max-width: 639px)").matches && !matchMedia("(prefers-reduced-mo
     } catch (e) {
       if (ctrl === mine) {
         errKind = (e && e.quota) ? 'quota' : ((e && e.timedOut) ? 'timeout' : 'fail');
+        errReset = (e && e.resetInfo) ? e.resetInfo : null;
         loadEl.hidden = true;
         textEl.classList.remove('is-off');
         textEl.classList.add('is-err');
-        textEl.textContent = MSG[lang()][errKind];
+        renderPopupError();
         positionPopup(info.rect);
       }
     } finally {
